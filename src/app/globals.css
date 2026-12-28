@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-cream: #FAFAF8;
+  --color-linen: #F2F0EB;
+  --color-surface: #FFFFFF;
+  --color-border-soft: #E7E4DD;
+  --color-ink: #1A1A1A;
+  --color-ink-muted: #5E5C57;
+  --color-ink-subtle: #8C8982;
+  --color-sage: #4A6B5D;
+  --color-sage-dark: #385348;
+  --color-sage-soft: #EBF1EE;
+  --color-amber: #C88A2E;
+  --color-amber-soft: #FBF3E4;
+  --color-terracotta: #C4533D;
+  --color-terracotta-soft: #FCECE8;
+  --color-emerald-brand: #3F7D58;
+  --color-emerald-soft: #E8F4EC;
+
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+}
+
+:root {
+  color-scheme: light;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body {
+  background-color: #F2F0EB;
+  color: #1A1A1A;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    background-color: #FAFAF8;
+  }
+}
+
+.pt-safe {
+  padding-top: max(0.75rem, var(--safe-area-top));
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, var(--safe-area-bottom));
+}
+
+/* İnce yatay kaydırma (kategori chipleri vb. için) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Etiket tarama lazer animasyonu */
+@keyframes scan-beam {
+  0% {
+    transform: translateY(0%);
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0%);
+    opacity: 0.25;
+  }
+}
+
+.animate-scan-beam {
+  animation: scan-beam 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
