@@ -119,32 +119,34 @@ function StoryCanvas({
     >
       {/* Üst ince editoryal vurgu şeridi */}
       <div
-        style={{ backgroundColor: "#4A6B5D" }}
-        className="absolute inset-x-0 top-0 h-2"
+        style={{
+          background: "linear-gradient(90deg, #1D5B4C 0%, #D95338 55%, #E09F3E 100%)",
+        }}
+        className="absolute inset-x-0 top-0 h-2.5"
       />
 
       {/* Üst Başlık */}
       <div className="pt-1 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div
-            style={{ backgroundColor: "#4A6B5D", color: "#FAFAF8" }}
+            style={{ backgroundColor: "#D95338", color: "#FFFFFF" }}
             className="flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold"
           >
-            EU
+            {APP_CONFIG.monogram}
           </div>
           <div className="leading-tight">
             <div
               style={{
                 fontFamily: "var(--font-fraunces), Georgia, serif",
-                color: "#1A1A1A",
+                color: "#171614",
               }}
               className="text-[15px] font-semibold"
             >
               {APP_CONFIG.name}
             </div>
             <div
-              style={{ color: "#8C8982" }}
-              className="text-[9px] font-semibold uppercase tracking-[0.14em]"
+              style={{ color: "#25446E" }}
+              className="text-[9px] font-bold uppercase tracking-[0.14em]"
             >
               Tekstil Analiz Raporu
             </div>

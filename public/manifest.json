@@ -1,12 +1,12 @@
 {
-  "name": "EtiketUzmanı — Tekstil Etiket Analizi",
-  "short_name": "EtiketUzmanı",
+  "name": "Label Hunter — Tekstil Etiket Analizi",
+  "short_name": "Label Hunter",
   "description": "Kıyafet etiketlerinin fotoğrafını çekin; kumaş içeriğini, kalitesini ve yıkama talimatlarını bir Tekstil Mühendisi gözüyle saniyeler içinde öğrenin.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAFAF8",
-  "theme_color": "#FAFAF8",
+  "background_color": "#162722",
+  "theme_color": "#162722",
   "lang": "tr",
   "categories": ["lifestyle", "shopping", "utilities"],
   "icons": [

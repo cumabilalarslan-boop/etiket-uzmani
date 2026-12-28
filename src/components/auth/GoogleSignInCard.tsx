@@ -13,8 +13,8 @@ export function GoogleSignInCard({ title, description }: GoogleSignInCardProps) 
     useAuth();
 
   return (
-    <div className="flex flex-col items-center rounded-[28px] border border-border-soft bg-surface px-6 py-9 text-center shadow-xs">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage">
+    <div className="glass-card flex flex-col items-center rounded-[28px] border border-white/80 px-6 py-9 text-center shadow-sm">
+      <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-coral-soft text-coral">
         <ShieldCheck className="h-6 w-6" />
       </div>
       <h2 className="mt-4 font-serif text-lg font-semibold text-ink">{title}</h2>
@@ -25,7 +25,7 @@ export function GoogleSignInCard({ title, description }: GoogleSignInCardProps) 
       <button
         type="button"
         onClick={() => void signInWithGoogle()}
-        className="mt-5 inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-sage px-5 py-3.5 text-sm font-semibold text-cream shadow-xs transition hover:bg-sage-dark active:scale-[0.99]"
+        className="mt-5 inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-coral px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-dark active:scale-[0.99]"
       >
         <LogIn className="h-4 w-4" />
         <span>Google ile Giriş Yap</span>

@@ -11,7 +11,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[EtiketUzmanı UI Error]:", error);
+    console.error("[Label Hunter UI Error]:", error);
   }, [error]);
 
   return (

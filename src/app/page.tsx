@@ -266,17 +266,21 @@ export default function ScanHomePage() {
           className="space-y-5"
         >
           {!preparedImage && (
-            <section className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage">
-                Tekstil Mühendisi Analizi
-              </p>
-              <h1 className="font-serif text-[26px] font-semibold leading-[1.18] tracking-tight text-ink">
-                Etiketi okutun, kumaşın gerçek kalitesini öğrenin.
-              </h1>
-              <p className="text-xs leading-relaxed text-ink-muted">
-                Önce ürün türünü seçin — çünkü aynı kumaş bir yağmurlukta harikayken yazlık bir
-                tişörtte terletebilir.
-              </p>
+            <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#164237] via-[#1D5B4C] to-[#25446E] p-5 text-cream shadow-[0_14px_30px_-14px_rgba(22,39,34,0.65)]">
+              <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[#D95338]/25 blur-2xl" />
+              <div className="pointer-events-none absolute -bottom-10 left-8 h-28 w-28 rounded-full bg-[#E09F3E]/20 blur-2xl" />
+              <div className="relative space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
+                  Label Hunter Studio
+                </span>
+                <h1 className="font-serif text-[24px] font-semibold leading-[1.18] tracking-tight text-white">
+                  Etiketi okut, kumaşın gerçek kalitesini yakala.
+                </h1>
+                <p className="text-xs leading-relaxed text-cream/85">
+                  Aynı kumaş bir yağmurlukta harikayken yazlık bir tişörtte terletebilir — önce
+                  kategorini seç, gerisini tekstil mühendisine bırak.
+                </p>
+              </div>
             </section>
           )}
 

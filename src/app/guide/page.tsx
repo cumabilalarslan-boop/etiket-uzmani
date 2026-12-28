@@ -74,26 +74,26 @@ export default function GuidePage() {
   return (
     <div className="space-y-5">
       {/* Başlık */}
-      <section>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage">
+      <section className="rounded-[24px] bg-gradient-to-br from-[#25446E] to-[#1D5B4C] p-5 text-cream shadow-sm">
+        <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
           Tekstil Rehberi
-        </p>
-        <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink">
+        </span>
+        <h1 className="mt-1.5 font-serif text-2xl font-semibold tracking-tight text-white">
           Kumaş Sözlüğü & Bakım Kılavuzu
         </h1>
-        <p className="mt-1 text-sm text-ink-muted leading-relaxed">
+        <p className="mt-1 text-xs text-cream/85 leading-relaxed">
           Tarama yapmadan da etiketlerdeki yabancı lif adlarını ve yıkama sembollerini hızlıca çözün.
         </p>
       </section>
 
       {/* Sekme Seçici */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border-soft bg-surface p-1">
+      <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl border border-white/80 p-1 shadow-xs">
         <button
           type="button"
           onClick={() => setActiveTab("fabrics")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition ${
+          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
             activeTab === "fabrics"
-              ? "bg-sage text-cream shadow-xs"
+              ? "bg-coral text-white shadow-xs"
               : "text-ink-muted hover:text-ink"
           }`}
         >
@@ -103,9 +103,9 @@ export default function GuidePage() {
         <button
           type="button"
           onClick={() => setActiveTab("symbols")}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition ${
+          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
             activeTab === "symbols"
-              ? "bg-sage text-cream shadow-xs"
+              ? "bg-coral text-white shadow-xs"
               : "text-ink-muted hover:text-ink"
           }`}
         >

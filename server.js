@@ -15,7 +15,7 @@ app
     });
 
     server.listen(port, host, () => {
-      console.log(`EtiketUzmani ready on http://localhost:${port}`);
+      console.log(`Label Hunter ready on http://localhost:${port}`);
     });
   })
   .catch((err) => {

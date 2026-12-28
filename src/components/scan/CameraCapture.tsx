@@ -36,7 +36,6 @@ export function CameraCapture({
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    // Aynı dosya tekrar seçilebilsin diye değeri sıfırla
     e.target.value = "";
     if (file) {
       onFileSelected(file);
@@ -70,7 +69,6 @@ export function CameraCapture({
 
   return (
     <section className="space-y-3" aria-label="Etiket fotoğrafı yükleme">
-      {/* Gizli dosya girdileri: biri doğrudan arka kamera, diğeri galeri */}
       <input
         ref={cameraInputRef}
         type="file"
@@ -97,41 +95,37 @@ export function CameraCapture({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          className={`relative overflow-hidden rounded-[28px] border bg-surface p-5 shadow-[0_2px_12px_rgba(26,26,26,0.04)] transition ${
-            isDragging ? "border-sage bg-sage-soft/30" : "border-border-soft"
+          className={`glass-card relative overflow-hidden rounded-[28px] border p-5 shadow-[0_10px_30px_-14px_rgba(22,39,34,0.3)] transition ${
+            isDragging ? "border-coral bg-coral-soft/60" : "border-white/80"
           }`}
         >
-          {/* Köşe kadraj işaretleri */}
-          <div className="pointer-events-none absolute left-4 top-4 h-4 w-4 rounded-tl-md border-l-2 border-t-2 border-sage/35" />
-          <div className="pointer-events-none absolute right-4 top-4 h-4 w-4 rounded-tr-md border-r-2 border-t-2 border-sage/35" />
-          <div className="pointer-events-none absolute bottom-4 left-4 h-4 w-4 rounded-bl-md border-b-2 border-l-2 border-sage/35" />
-          <div className="pointer-events-none absolute bottom-4 right-4 h-4 w-4 rounded-br-md border-b-2 border-r-2 border-sage/35" />
+          {/* Terzi dikişi tarzı kesik iç çerçeve */}
+          <div className="pointer-events-none absolute inset-3 rounded-[20px] border border-dashed border-coral/35" />
 
-          <div className="flex flex-col items-center py-4 text-center">
+          <div className="relative flex flex-col items-center py-3 text-center">
             <button
               type="button"
               onClick={triggerCamera}
               disabled={isCompressing}
-              className="group relative flex h-20 w-20 items-center justify-center rounded-[24px] bg-sage text-cream shadow-md transition hover:bg-sage-dark active:scale-95 disabled:opacity-60"
+              className="group relative flex h-20 w-20 items-center justify-center rounded-[24px] bg-gradient-to-br from-[#D95338] to-[#E09F3E] text-white shadow-[0_12px_26px_-8px_rgba(217,83,56,0.65)] transition hover:brightness-105 active:scale-95 disabled:opacity-60"
               aria-label="Kamerayla etiketi çek"
             >
-              <Camera className="h-9 w-9 transition group-hover:scale-105" strokeWidth={1.85} />
+              <Camera className="h-9 w-9 transition group-hover:scale-105" strokeWidth={1.9} />
             </button>
 
             <h2 className="mt-4 font-serif text-xl font-semibold tracking-tight text-ink">
               {isCompressing ? "Fotoğraf optimize ediliyor..." : "Etiketi Çek veya Yükle"}
             </h2>
-            <p className="mt-1 max-w-[260px] text-xs leading-relaxed text-ink-muted">
-              İçerik oranları ve yıkama sembolleri tek karede görünecek şekilde çekin.
+            <p className="mt-1 max-w-[265px] text-xs leading-relaxed text-ink-muted">
+              Kumaş içeriği ve yıkama sembolleri tek karede görünecek şekilde çekin.
             </p>
 
-            {/* Ana & ikincil aksiyonlar */}
             <div className="mt-5 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={triggerCamera}
                 disabled={isCompressing}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-sage px-4 py-3.5 text-sm font-semibold text-cream shadow-xs transition hover:bg-sage-dark active:scale-[0.99] disabled:opacity-60"
+                className="flex items-center justify-center gap-2 rounded-2xl bg-coral px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-dark active:scale-[0.99] disabled:opacity-60"
               >
                 <Camera className="h-4 w-4" />
                 <span>Kamerayı Aç</span>
@@ -141,23 +135,21 @@ export function CameraCapture({
                 type="button"
                 onClick={triggerGallery}
                 disabled={isCompressing}
-                className="flex items-center justify-center gap-2 rounded-2xl border border-border-soft bg-cream px-4 py-3.5 text-sm font-semibold text-ink transition hover:border-sage/40 hover:bg-sage-soft/40 active:scale-[0.99] disabled:opacity-60"
+                className="flex items-center justify-center gap-2 rounded-2xl border border-denim/25 bg-denim-soft/85 px-4 py-3.5 text-sm font-bold text-denim transition hover:bg-denim-soft active:scale-[0.99] disabled:opacity-60"
               >
-                <ImagePlus className="h-4 w-4 text-sage" />
+                <ImagePlus className="h-4 w-4" />
                 <span>Galeriden Seç</span>
               </button>
             </div>
           </div>
 
-          {/* İpucu şeridi */}
-          <div className="mt-2 flex items-center justify-center gap-2 rounded-2xl bg-cream px-3.5 py-2.5 text-[11px] font-medium text-ink-muted">
-            <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber" />
+          <div className="relative mt-2 flex items-center justify-center gap-2 rounded-2xl bg-amber-soft/90 px-3.5 py-2.5 text-[11px] font-semibold text-amber">
+            <Lightbulb className="h-3.5 w-3.5 shrink-0" />
             <span>Etiketi düzleştirin, net ve aydınlık çekin.</span>
           </div>
         </div>
       ) : (
-        /* Fotoğraf seçildi — Önizleme ve Analiz Başlatma */
-        <div className="overflow-hidden rounded-[28px] border border-border-soft bg-surface shadow-xs">
+        <div className="glass-card overflow-hidden rounded-[28px] border border-white/80 shadow-md">
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink/5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -165,16 +157,14 @@ export function CameraCapture({
               alt="Taranacak kıyafet etiketi önizlemesi"
               className="h-full w-full object-contain bg-linen"
             />
-            <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-3 py-1 text-[11px] font-medium text-cream backdrop-blur-xs">
+            <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1 text-[11px] font-medium text-cream backdrop-blur-xs">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
-              <span>
-                Hazır · {formatKb(preparedImage.byteSize)}
-              </span>
+              <span>Hazır · {formatKb(preparedImage.byteSize)}</span>
             </div>
             <button
               type="button"
               onClick={onResetImage}
-              className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-surface/90 px-3 py-1 text-[11px] font-semibold text-ink shadow-xs backdrop-blur-xs transition hover:bg-surface"
+              className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-ink shadow-xs transition hover:bg-white"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Değiştir</span>
@@ -185,9 +175,9 @@ export function CameraCapture({
             <button
               type="button"
               onClick={hasCredits ? onAnalyze : onNeedCredits}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sage px-5 py-4 text-sm font-semibold text-cream shadow-sm transition hover:bg-sage-dark active:scale-[0.99]"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1D5B4C] to-[#25446E] px-5 py-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[0.99]"
             >
-              <Sparkles className="h-4.5 w-4.5" />
+              <Sparkles className="h-4.5 w-4.5 text-[#F5C16C]" />
               <span>
                 {hasCredits ? "Tekstil Mühendisi Gözüyle Analiz Et" : "Tarama Hakkı Ekle"}
               </span>

@@ -68,11 +68,11 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-5">
-      <section>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage">
+      <section className="rounded-[24px] bg-gradient-to-br from-[#164237] via-[#1D5B4C] to-[#C97D16] p-5 text-cream shadow-sm">
+        <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
           Hesap & Haklar
-        </p>
-        <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink">
+        </span>
+        <h1 className="mt-1.5 font-serif text-2xl font-semibold tracking-tight text-white">
           Profilim & Tarama Hakları
         </h1>
       </section>

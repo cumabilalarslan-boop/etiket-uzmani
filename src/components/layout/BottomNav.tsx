@@ -18,9 +18,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Ana gezinme"
-      className="sticky bottom-0 z-40 mt-auto w-full border-t border-border-soft bg-surface/95 px-2 pt-2 pb-safe backdrop-blur-lg"
+      className="shrink-0 z-40 w-full border-t border-white/10 bg-[#162722]/95 px-2.5 pt-2 pb-safe backdrop-blur-lg"
     >
-      <ul className="grid grid-cols-4 gap-1">
+      <ul className="grid grid-cols-4 gap-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -30,20 +30,20 @@ export function BottomNav() {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold transition-colors ${
-                  isActive ? "text-sage" : "text-ink-subtle hover:text-ink"
+                className={`relative isolate flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold transition-colors ${
+                  isActive ? "text-white" : "text-cream/65 hover:text-cream"
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="bottom-nav-active-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-x-2 inset-y-0.5 -z-10 rounded-2xl bg-sage-soft"
+                    className="absolute inset-0 -z-10 rounded-2xl bg-coral shadow-sm"
                   />
                 )}
                 <Icon
                   className="h-5 w-5"
-                  strokeWidth={isActive ? 2.3 : 1.9}
+                  strokeWidth={isActive ? 2.4 : 1.9}
                 />
                 <span>{item.label}</span>
               </Link>

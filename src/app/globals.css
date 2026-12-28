@@ -1,22 +1,29 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-cream: #FAFAF8;
-  --color-linen: #F2F0EB;
+  --color-cream: #FAF7F2;
+  --color-linen: #EFE9DF;
   --color-surface: #FFFFFF;
-  --color-border-soft: #E7E4DD;
-  --color-ink: #1A1A1A;
-  --color-ink-muted: #5E5C57;
-  --color-ink-subtle: #8C8982;
-  --color-sage: #4A6B5D;
-  --color-sage-dark: #385348;
-  --color-sage-soft: #EBF1EE;
-  --color-amber: #C88A2E;
-  --color-amber-soft: #FBF3E4;
-  --color-terracotta: #C4533D;
-  --color-terracotta-soft: #FCECE8;
-  --color-emerald-brand: #3F7D58;
-  --color-emerald-soft: #E8F4EC;
+  --color-border-soft: #E5DDD0;
+  --color-ink: #171614;
+  --color-ink-muted: #55524B;
+  --color-ink-subtle: #7D786E;
+
+  /* Canlı Tekstil Atölyesi Renk Sistemi */
+  --color-sage: #1D5B4C;
+  --color-sage-dark: #133F34;
+  --color-sage-soft: #E2F2EC;
+  --color-coral: #D95338;
+  --color-coral-dark: #B93F27;
+  --color-coral-soft: #FDEAE5;
+  --color-denim: #25446E;
+  --color-denim-soft: #E7EEF7;
+  --color-amber: #C97D16;
+  --color-amber-soft: #FDF1DA;
+  --color-terracotta: #C84331;
+  --color-terracotta-soft: #FDE9E5;
+  --color-emerald-brand: #1E7A56;
+  --color-emerald-soft: #E1F5EC;
 
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
@@ -30,8 +37,8 @@
 
 html,
 body {
-  background-color: #F2F0EB;
-  color: #1A1A1A;
+  background-color: #162722;
+  color: #171614;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -39,22 +46,45 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (max-width: 767px) {
-  html,
-  body {
-    background-color: #FAFAF8;
-  }
-}
-
 .pt-safe {
   padding-top: max(0.75rem, var(--safe-area-top));
 }
 
 .pb-safe {
-  padding-bottom: max(0.75rem, var(--safe-area-bottom));
+  padding-bottom: max(0.65rem, var(--safe-area-bottom));
 }
 
-/* İnce yatay kaydırma (kategori chipleri vb. için) */
+/* Marjinal tekstil & etiket arka plan katmanları */
+.textile-desktop-backdrop {
+  background-image:
+    linear-gradient(160deg, rgba(22, 39, 34, 0.72), rgba(37, 68, 110, 0.56), rgba(145, 55, 36, 0.45)),
+    url("/images/textile-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.textile-app-canvas {
+  background-image:
+    radial-gradient(
+      ellipse 88% 72% at 50% 48%,
+      rgba(250, 247, 242, 0.86) 0%,
+      rgba(250, 247, 242, 0.72) 60%,
+      rgba(250, 247, 242, 0.44) 100%
+    ),
+    url("/images/textile-bg.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* Frosted editoryal kart yüzeyi — fon görselini zarifçe hissettirirken metni jilet gibi okunaklı tutar */
+.glass-card {
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* İnce yatay kaydırma */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

@@ -10,10 +10,12 @@ export function MobileShell({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
       <ProModalProvider>
-        <div className="min-h-dvh w-full md:py-5">
-          <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col bg-cream md:min-h-[calc(100dvh-2.5rem)] md:overflow-hidden md:rounded-[34px] md:border md:border-border-soft md:shadow-[0_24px_70px_-24px_rgba(26,26,26,0.16)]">
+        <div className="textile-desktop-backdrop flex h-dvh w-full items-center justify-center md:p-5">
+          <div className="textile-app-canvas relative flex h-dvh w-full max-w-md flex-col overflow-hidden md:h-[min(860px,calc(100dvh-2.5rem))] md:rounded-[34px] md:border md:border-white/25 md:shadow-[0_28px_80px_-18px_rgba(0,0,0,0.5)]">
             <TopBar />
-            <main className="flex-1 px-4 pb-8 pt-4">{children}</main>
+            <main className="flex-1 overflow-y-auto px-4 pb-6 pt-4 no-scrollbar">
+              {children}
+            </main>
             <BottomNav />
           </div>
         </div>

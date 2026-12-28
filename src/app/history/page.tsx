@@ -108,17 +108,17 @@ export default function HistoryPage() {
 
   return (
     <div className="space-y-4">
-      <section className="flex items-end justify-between gap-2">
+      <section className="flex items-end justify-between gap-2 rounded-[24px] bg-gradient-to-br from-[#D95338] via-[#B94632] to-[#1D5B4C] p-5 text-cream shadow-sm">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage">
+          <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
             Arşiv & Favoriler
-          </p>
-          <h1 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ink">
+          </span>
+          <h1 className="mt-1.5 font-serif text-2xl font-semibold tracking-tight text-white">
             Tarama Geçmişim
           </h1>
         </div>
         {user && allScans.length > 0 && (
-          <span className="rounded-full bg-surface border border-border-soft px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
+          <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white">
             {allScans.length} kayıt
           </span>
         )}

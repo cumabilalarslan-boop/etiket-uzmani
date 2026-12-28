@@ -14,24 +14,25 @@ export function TopBar() {
   const isEmpty = !quota.isPro && quota.remainingCredits === 0;
 
   const badgeTone = isEmpty
-    ? "border-terracotta/30 bg-terracotta-soft text-terracotta"
+    ? "bg-terracotta text-white shadow-sm"
     : isLow
-      ? "border-amber/35 bg-amber-soft text-amber"
-      : "border-border-soft bg-surface text-ink";
+      ? "bg-amber text-white shadow-sm"
+      : "bg-gradient-to-r from-[#D95338] to-[#E09F3E] text-white shadow-sm";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border-soft/80 bg-cream/90 px-4 pb-3 pt-safe backdrop-blur-md">
+    <header className="shrink-0 z-30 border-b border-white/10 bg-[#162722]/92 px-4 pb-3 pt-safe backdrop-blur-md">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage text-cream shadow-xs transition group-active:scale-95">
-            <Tag className="h-4.5 w-4.5" strokeWidth={2.2} />
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-coral text-white shadow-sm transition group-active:scale-95">
+            <Tag className="h-4.5 w-4.5" strokeWidth={2.3} />
+            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#162722] bg-[#E09F3E]" />
           </div>
           <div className="leading-tight">
-            <span className="block font-serif text-[17px] font-semibold tracking-tight text-ink">
+            <span className="block font-serif text-[18px] font-semibold tracking-tight text-cream">
               {APP_CONFIG.name}
             </span>
-            <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-ink-subtle">
-              Tekstil Analiz Lab
+            <span className="block text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#A8D5C5]">
+              Tekstil Analiz Studio
             </span>
           </div>
         </Link>
@@ -39,7 +40,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => openProModal(isEmpty ? "quota_exhausted" : "explore")}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${badgeTone}`}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition hover:brightness-110 active:scale-95 ${badgeTone}`}
           aria-label="Kalan tarama hakkı"
         >
           <Sparkles className="h-3.5 w-3.5 shrink-0" />

@@ -1,22 +1,25 @@
 export const APP_CONFIG = {
   /** Uygulama adı — marka değişikliği için yalnızca burayı güncelleyin */
-  name: "EtiketUzmanı",
-  shortName: "EtiketUzmanı",
+  name: "Label Hunter",
+  shortName: "Label Hunter",
+  monogram: "LH",
   tagline: "Tekstil Mühendisi Gözüyle Kıyafet Etiketi Analizi",
-  handle: "@etiketuzmani",
-  version: "1.0.0-mvp",
+  handle: "@labelhunter",
+  version: "1.1.0",
 
   /** Tasarım renk token'ları (globals.css ile senkron) */
   theme: {
-    background: "#FAFAF8",
+    background: "#FAF7F2",
     surface: "#FFFFFF",
-    textPrimary: "#1A1A1A",
-    textSecondary: "#5E5C57",
-    accent: "#4A6B5D",
-    accentLight: "#EBF1EE",
-    warning: "#C88A2E",
-    danger: "#C4533D",
-    success: "#3F7D58",
+    textPrimary: "#171614",
+    textSecondary: "#55524B",
+    accent: "#1D5B4C",
+    accentLight: "#E2F2EC",
+    coral: "#D95338",
+    denim: "#25446E",
+    warning: "#D48A1E",
+    danger: "#C84331",
+    success: "#1E7A56",
   },
 
   /** Freemium kullanım hakları */
