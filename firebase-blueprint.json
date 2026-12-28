@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "ScanRecord": {
+      "title": "Etiket Analiz Kaydı",
+      "description": "Kullanıcının taradığı kıyafet etiketi analizi, önizlemesi ve favori durumu",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Kayıt kimliği",
+          "maxLength": 120
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Kaydın sahibi Firebase Auth kullanıcı UID'si",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO-8601 oluşturma zamanı",
+          "maxLength": 64
+        },
+        "category": {
+          "type": "string",
+          "description": "Ürün kategorisi kimliği",
+          "maxLength": 40
+        },
+        "customTitle": {
+          "type": "string",
+          "description": "Kullanıcının eklediği isteğe bağlı ürün notu",
+          "maxLength": 80
+        },
+        "thumbnailDataUrl": {
+          "type": "string",
+          "description": "Sıkıştırılmış etiket önizleme görseli (data URL)",
+          "maxLength": 200000
+        },
+        "analysis": {
+          "type": "object",
+          "description": "Tekstil Mühendisi yapılandırılmış analiz sonucu"
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Favori durumu"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "createdAt",
+        "category",
+        "thumbnailDataUrl",
+        "analysis",
+        "isFavorite"
+      ]
+    },
+    "UserQuota": {
+      "title": "Kullanıcı Tarama Hakkı",
+      "description": "Kullanıcının kalan ücretsiz tarama hakkı, toplam kullanım ve bekleme listesi durumu",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Kullanıcı Firebase Auth UID'si (doküman ID ile aynı)",
+          "maxLength": 128
+        },
+        "remainingCredits": {
+          "type": "number",
+          "description": "Kalan tarama hakkı (0-1000)"
+        },
+        "totalUsed": {
+          "type": "number",
+          "description": "Toplam kullanılan tarama sayısı"
+        },
+        "isPro": {
+          "type": "boolean",
+          "description": "Pro abonelik durumu (istemci tarafından değiştirilemez)"
+        },
+        "waitlistJoined": {
+          "type": "boolean",
+          "description": "Pro bekleme listesine katılım durumu"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO-8601 son güncelleme zamanı",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ownerId",
+        "remainingCredits",
+        "totalUsed",
+        "isPro",
+        "waitlistJoined",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/scans/{scanId}": {
+      "schema": "ScanRecord",
+      "description": "Kullanıcıya ait taranmış kıyafet etiketi analiz kayıtları"
+    },
+    "/quotas/{userId}": {
+      "schema": "UserQuota",
+      "description": "Kullanıcının tarama hakkı ve bekleme listesi belgesi"
+    }
+  }
+}

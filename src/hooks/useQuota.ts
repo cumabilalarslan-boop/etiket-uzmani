@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { doc, onSnapshot, setDoc, type Unsubscribe } from "firebase/firestore";
 import { APP_CONFIG } from "@/config/app.config";
-import {
-  STORAGE_CHANGE_EVENT,
-  storageService,
-} from "@/services/storage/storageService";
+import { db, handleFirestoreError, OperationType } from "@/lib/firebase";
+import { useAuth } from "@/components/auth/AuthContext";
+import { storageService } from "@/services/storage/storageService";
 import type { UserQuotaState } from "@/types/storage";
 
-const INITIAL_QUOTA: UserQuotaState = {
+const DEFAULT_PREVIEW_QUOTA: UserQuotaState = {
+  ownerId: "",
   remainingCredits: APP_CONFIG.quota.initialFreeScans,
   totalUsed: 0,
   isPro: false,
@@ -17,46 +18,86 @@ const INITIAL_QUOTA: UserQuotaState = {
 };
 
 export function useQuota() {
-  const [quota, setQuota] = useState<UserQuotaState>(INITIAL_QUOTA);
+  const { user, isAuthLoading, signInWithGoogle } = useAuth();
+  const [quota, setQuota] = useState<UserQuotaState>(DEFAULT_PREVIEW_QUOTA);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  const refresh = useCallback(async () => {
-    const next = await storageService.getQuota();
-    setQuota(next);
-    setIsLoaded(true);
-  }, []);
-
   useEffect(() => {
-    void refresh();
+    if (isAuthLoading) return;
 
-    const handleChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ scope: string }>).detail;
-      if (!detail || detail.scope === "quota" || detail.scope === "all") {
-        void refresh();
+    if (!user) {
+      setQuota(DEFAULT_PREVIEW_QUOTA);
+      setIsLoaded(true);
+      return;
+    }
+
+    const path = `quotas/${user.uid}`;
+    const ref = doc(db, "quotas", user.uid);
+    let unsub: Unsubscribe | null = null;
+
+    unsub = onSnapshot(
+      ref,
+      (snap) => {
+        if (snap.exists()) {
+          setQuota(snap.data() as UserQuotaState);
+          setIsLoaded(true);
+        } else {
+          const initial: UserQuotaState = {
+            ownerId: user.uid,
+            remainingCredits: APP_CONFIG.quota.initialFreeScans,
+            totalUsed: 0,
+            isPro: false,
+            waitlistJoined: false,
+            updatedAt: new Date().toISOString(),
+          };
+          setQuota(initial);
+          setIsLoaded(true);
+          void setDoc(ref, initial).catch((err) =>
+            handleFirestoreError(err, OperationType.CREATE, path)
+          );
+        }
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.GET, path);
       }
-    };
+    );
 
-    window.addEventListener(STORAGE_CHANGE_EVENT, handleChange);
-    return () => window.removeEventListener(STORAGE_CHANGE_EVENT, handleChange);
-  }, [refresh]);
+    return () => {
+      unsub?.();
+    };
+  }, [user, isAuthLoading]);
+
+  const ensureSignedIn = useCallback(async () => {
+    if (user) return user;
+    return signInWithGoogle();
+  }, [user, signInWithGoogle]);
 
   const consumeCredit = useCallback(async () => {
+    const active = await ensureSignedIn();
+    if (!active) return null;
     const next = await storageService.decrementCredit();
     setQuota(next);
     return next;
-  }, []);
+  }, [ensureSignedIn]);
 
-  const addDemoCredits = useCallback(async (amount = APP_CONFIG.quota.demoBonusScans) => {
-    const next = await storageService.addCredits(amount);
-    setQuota(next);
-    return next;
-  }, []);
+  const addDemoCredits = useCallback(
+    async (amount = APP_CONFIG.quota.demoBonusScans) => {
+      const active = await ensureSignedIn();
+      if (!active) return null;
+      const next = await storageService.addCredits(amount);
+      setQuota(next);
+      return next;
+    },
+    [ensureSignedIn]
+  );
 
   const joinWaitlist = useCallback(async () => {
+    const active = await ensureSignedIn();
+    if (!active) return null;
     const next = await storageService.joinWaitlist();
     setQuota(next);
     return next;
-  }, []);
+  }, [ensureSignedIn]);
 
   const hasCredits = quota.isPro || quota.remainingCredits > 0;
 
@@ -64,7 +105,6 @@ export function useQuota() {
     quota,
     isLoaded,
     hasCredits,
-    refresh,
     consumeCredit,
     addDemoCredits,
     joinWaitlist,

@@ -1,5 +1,5 @@
 import type { ScanRecord, StorageFilter, UserQuotaState } from "@/types/storage";
-import { IndexedDbStorageAdapter } from "./indexedDbAdapter";
+import { FirestoreStorageAdapter } from "./firestoreAdapter";
 import type { IStorageService } from "./storageInterface";
 
 export const STORAGE_CHANGE_EVENT = "etiket-uzmani:storage-changed";
@@ -9,10 +9,6 @@ function notifyStorageChange(scope: "quota" | "scans" | "all"): void {
   window.dispatchEvent(new CustomEvent(STORAGE_CHANGE_EVENT, { detail: { scope } }));
 }
 
-/**
- * Uygulamanın tek veri erişim noktası.
- * İleride Supabase/Firebase adaptörü yazıldığında yalnızca `adapter` örneği değiştirilir.
- */
 class StorageServiceFacade implements IStorageService {
   private adapter: IStorageService;
 
@@ -85,4 +81,4 @@ class StorageServiceFacade implements IStorageService {
   }
 }
 
-export const storageService = new StorageServiceFacade(new IndexedDbStorageAdapter());
+export const storageService = new StorageServiceFacade(new FirestoreStorageAdapter());

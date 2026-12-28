@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ExternalLink, KeyRound } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
 import {
@@ -10,6 +10,7 @@ import {
   type CompressedImagePayload,
 } from "@/lib/imageCompressor";
 import { storageService } from "@/services/storage/storageService";
+import { useAuth } from "@/components/auth/AuthContext";
 import { useQuota } from "@/hooks/useQuota";
 import { useProModal } from "@/components/monetization/ProModalContext";
 import { CategorySelector } from "@/components/scan/CategorySelector";
@@ -34,6 +35,15 @@ function generateRecordId(): string {
 }
 
 export default function ScanHomePage() {
+  const {
+    user,
+    authError,
+    needsExternalBrowser,
+    standaloneUrl,
+    sessionGeminiKey,
+    setSessionGeminiKey,
+    signInWithGoogle,
+  } = useAuth();
   const { hasCredits, consumeCredit } = useQuota();
   const { openProModal } = useProModal();
 
@@ -45,6 +55,8 @@ export default function ScanHomePage() {
   const [isCompressing, setIsCompressing] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [edgeCaseMessage, setEdgeCaseMessage] = useState<string>("");
+  const [needsSessionKey, setNeedsSessionKey] = useState(false);
+  const [draftApiKey, setDraftApiKey] = useState("");
   const [currentRecord, setCurrentRecord] = useState<ScanRecord | null>(null);
 
   const scrollToTop = () => {
@@ -55,6 +67,7 @@ export default function ScanHomePage() {
 
   const handleFileSelected = async (file: File) => {
     setLocalError(null);
+    setNeedsSessionKey(false);
     setIsCompressing(true);
     try {
       const compressed = await compressLabelImage(file);
@@ -71,14 +84,28 @@ export default function ScanHomePage() {
     }
   };
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = async (overrideKey?: string) => {
     if (!preparedImage) return;
+
+    // Giriş yapılmadıysa tam kaydetme/analiz anında Google ile giriş iste (giriş duvarı yok)
+    let activeUser = user;
+    if (!activeUser) {
+      activeUser = await signInWithGoogle();
+      if (!activeUser) {
+        return;
+      }
+    }
+
     if (!hasCredits) {
       openProModal("quota_exhausted");
       return;
     }
 
+    const idToken = await activeUser.getIdToken();
+    const activeKey = (overrideKey ?? sessionGeminiKey).trim();
+
     setLocalError(null);
+    setNeedsSessionKey(false);
     setPhase("analyzing");
     scrollToTop();
 
@@ -90,13 +117,29 @@ export default function ScanHomePage() {
 
     try {
       const endpoint = `${APP_CONFIG.apiBaseUrl}/api/analyze-label`;
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      };
+      if (activeKey) {
+        headers["x-gemini-api-key"] = activeKey;
+      }
+
       const response = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
       });
 
-      const json = (await response.json()) as AnalyzeLabelResponse;
+      const json = (await response.json()) as AnalyzeLabelResponse & {
+        needsApiKey?: boolean;
+      };
+
+      if (json.needsApiKey) {
+        setNeedsSessionKey(true);
+        setPhase("idle");
+        return;
+      }
 
       if (!response.ok || !json.success || !json.data) {
         setEdgeCaseMessage(
@@ -119,9 +162,9 @@ export default function ScanHomePage() {
         return;
       }
 
-      // Geçerli analiz -> Geçmişe kaydet ve hak düş
       const newRecord: ScanRecord = {
         id: generateRecordId(),
+        ownerId: activeUser.uid,
         createdAt: new Date().toISOString(),
         category: selectedCategory,
         thumbnailDataUrl: preparedImage.thumbnailDataUrl,
@@ -158,6 +201,7 @@ export default function ScanHomePage() {
     setCurrentRecord(null);
     setEdgeCaseMessage("");
     setLocalError(null);
+    setNeedsSessionKey(false);
     setPhase("idle");
     scrollToTop();
   };
@@ -205,6 +249,7 @@ export default function ScanHomePage() {
           <AnalysisResultView
             analysis={currentRecord.analysis}
             category={currentRecord.category}
+            customTitle={currentRecord.customTitle}
             isFavorite={currentRecord.isFavorite}
             onToggleFavorite={handleToggleFavorite}
             onScanAnother={handleResetAll}
@@ -235,14 +280,32 @@ export default function ScanHomePage() {
             </section>
           )}
 
-          {/* Bağlam Seçici — fotoğraf öncesi tam görünüm, fotoğraf sonrası kompakt değiştirici */}
           <CategorySelector
             value={selectedCategory}
             onChange={setSelectedCategory}
             compact={Boolean(preparedImage)}
           />
 
-          {/* İstemci tarafı sıkıştırma/dosya uyarısı */}
+          {authError && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-2xl border border-amber/35 bg-amber-soft px-3.5 py-3 text-xs font-medium text-amber"
+            >
+              <p>{authError}</p>
+              {needsExternalBrowser && standaloneUrl && (
+                <a
+                  href={standaloneUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-sage underline underline-offset-4"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open in Browser to Sign In</span>
+                </a>
+              )}
+            </div>
+          )}
+
           {localError && (
             <div
               role="alert"
@@ -253,13 +316,54 @@ export default function ScanHomePage() {
             </div>
           )}
 
-          {/* Kamera & Galeri Yakalama Kartı */}
+          {needsSessionKey && (
+            <div
+              role="alert"
+              className="space-y-3 rounded-2xl border border-sage/35 bg-surface p-4 shadow-xs"
+            >
+              <div className="flex items-start gap-2.5">
+                <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
+                <div>
+                  <h2 className="text-xs font-semibold text-ink">
+                    Bu Oturum İçin Gemini API Anahtarı Girin
+                  </h2>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
+                    Ücretsiz deneme ortamında sunucu kasa anahtarı etkinleştirilmediği için
+                    anahtarınızı yalnızca bu tarayıcı oturumu boyunca bellekte tutarak hemen test
+                    edebilirsiniz.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={draftApiKey}
+                  onChange={(e) => setDraftApiKey(e.target.value)}
+                  placeholder="AIza..."
+                  className="flex-1 rounded-xl border border-border-soft bg-cream px-3 py-2 text-xs text-ink focus:border-sage focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = draftApiKey.trim();
+                    if (!trimmed) return;
+                    setSessionGeminiKey(trimmed);
+                    void handleAnalyze(trimmed);
+                  }}
+                  className="shrink-0 rounded-xl bg-sage px-3.5 py-2 text-xs font-semibold text-cream transition hover:bg-sage-dark"
+                >
+                  Analiz Et
+                </button>
+              </div>
+            </div>
+          )}
+
           <CameraCapture
             preparedImage={preparedImage}
             isCompressing={isCompressing}
             hasCredits={hasCredits}
             onFileSelected={handleFileSelected}
-            onAnalyze={handleAnalyze}
+            onAnalyze={() => void handleAnalyze()}
             onResetImage={() => setPreparedImage(null)}
             onNeedCredits={() => openProModal("quota_exhausted")}
           />

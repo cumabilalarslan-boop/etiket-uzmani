@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
-import { analyzeGarmentLabel } from "@/lib/gemini";
+import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
+import { analyzeGarmentLabel, MissingGeminiKeyError } from "@/lib/gemini";
 import { checkRateLimit } from "@/lib/rateLimit";
 import type { AnalyzeLabelResponse, GarmentCategoryId } from "@/types/analysis";
 
@@ -36,10 +37,25 @@ function estimateBase64ByteLength(base64: string): number {
   return Math.floor((cleaned.length * 3) / 4) - padding;
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse<AnalyzeLabelResponse>> {
-  // 1. IP bazlı Rate Limit kontrolü
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<AnalyzeLabelResponse & { needsApiKey?: boolean }>> {
+  // 1. Firebase Auth ID Token doğrulaması
+  const decoded = await verifyFirebaseIdToken(request.headers.get("authorization"));
+  if (!decoded) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Etiket analizi yapmak için Google hesabınızla giriş yapmanız gerekiyor.",
+        shouldDeductCredit: false,
+      },
+      { status: 401 }
+    );
+  }
+
+  // 2. Kullanıcı + IP bazlı Rate Limit kontrolü
   const clientIp = getClientIp(request);
-  const rateCheck = checkRateLimit(clientIp);
+  const rateCheck = checkRateLimit(`${decoded.uid}:${clientIp}`);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       {
@@ -56,7 +72,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<AnalyzeLa
     );
   }
 
-  // 2. Ham gövde boyutu üst sınırı (base64 ~%33 overhead -> max ~7.2 MB JSON gövdesi)
+  // 3. Ham gövde boyutu üst sınırı (max 5MB görsel + base64 payı)
   const contentLengthHeader = request.headers.get("content-length");
   if (contentLengthHeader) {
     const contentLength = Number(contentLengthHeader);
@@ -73,7 +89,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<AnalyzeLa
     }
   }
 
-  // 3. JSON parse & şema doğrulama
+  // 4. JSON parse & şema doğrulama
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -105,7 +121,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<AnalyzeLa
     ? (imageBase64.split(",")[1] ?? "")
     : imageBase64;
 
-  // 4. Decode edilmiş dosya boyutu kontrolü (max 5MB)
+  // 5. Decode edilmiş dosya boyutu kontrolü (max 5MB)
   const byteSize = estimateBase64ByteLength(pureBase64);
   if (byteSize <= 0 || byteSize > APP_CONFIG.image.maxUploadBytes) {
     return NextResponse.json(
@@ -118,19 +134,20 @@ export async function POST(request: NextRequest): Promise<NextResponse<AnalyzeLa
     );
   }
 
-  // 5. Gemini API çağrısı (yalnızca sunucu tarafında)
+  // 6. Sunucu tarafı Gemini çağrısı
+  const sessionKey = request.headers.get("x-gemini-api-key") ?? undefined;
   try {
     const analysis = await analyzeGarmentLabel({
       imageBase64: pureBase64,
       mimeType,
       category,
+      apiKeyOverride: sessionKey,
     });
 
     return NextResponse.json(
       {
         success: true,
         data: analysis,
-        // Etiket geçersiz / okunamıyorsa tarama hakkı KESİNLİKLE düşülmez
         shouldDeductCredit: analysis.is_valid_label === true,
       },
       {
@@ -141,6 +158,18 @@ export async function POST(request: NextRequest): Promise<NextResponse<AnalyzeLa
       }
     );
   } catch (err) {
+    if (err instanceof MissingGeminiKeyError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: err.message,
+          shouldDeductCredit: false,
+          needsApiKey: true,
+        },
+        { status: 503 }
+      );
+    }
+
     const message =
       err instanceof Error
         ? err.message

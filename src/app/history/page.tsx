@@ -12,6 +12,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { CATEGORY_MAP, GARMENT_CATEGORIES } from "@/data/categories";
+import { useAuth } from "@/components/auth/AuthContext";
+import { GoogleSignInCard } from "@/components/auth/GoogleSignInCard";
 import { useScanHistory } from "@/hooks/useScanHistory";
 import { HistoryDetailView } from "@/components/history/HistoryDetailView";
 import type { GarmentCategoryId, VerdictLabel } from "@/types/analysis";
@@ -43,6 +45,7 @@ function formatShortDate(iso: string): string {
 }
 
 export default function HistoryPage() {
+  const { user, isAuthLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>("all");
@@ -114,14 +117,14 @@ export default function HistoryPage() {
             Tarama Geçmişim
           </h1>
         </div>
-        {allScans.length > 0 && (
+        {user && allScans.length > 0 && (
           <span className="rounded-full bg-surface border border-border-soft px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
             {allScans.length} kayıt
           </span>
         )}
       </section>
 
-      {isLoading ? (
+      {isAuthLoading || isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
             <div
@@ -130,6 +133,11 @@ export default function HistoryPage() {
             />
           ))}
         </div>
+      ) : !user ? (
+        <GoogleSignInCard
+          title="Tarama geçmişinizi her cihazdan görün"
+          description="Google hesabınızla giriş yaptığınızda taradığınız etiketler, favorileriniz ve ürün notlarınız güvenle hesabınızda saklanır."
+        />
       ) : allScans.length === 0 ? (
         <div className="flex flex-col items-center rounded-3xl border border-dashed border-border-soft bg-surface px-6 py-12 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage">
@@ -152,7 +160,6 @@ export default function HistoryPage() {
         </div>
       ) : (
         <>
-          {/* Arama & Favori Geçişi */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
@@ -179,7 +186,6 @@ export default function HistoryPage() {
             </button>
           </div>
 
-          {/* Karar Filtresi */}
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
             {VERDICT_FILTERS.map((v) => {
               const active = verdictFilter === v.id;
@@ -200,7 +206,6 @@ export default function HistoryPage() {
             })}
           </div>
 
-          {/* Kategori Filtresi */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-ink-subtle mr-0.5" />
             <button
@@ -233,7 +238,6 @@ export default function HistoryPage() {
             })}
           </div>
 
-          {/* Kayıt Listesi */}
           {filteredScans.length === 0 ? (
             <div className="rounded-2xl border border-border-soft bg-surface p-6 text-center space-y-2">
               <p className="text-sm font-medium text-ink">
@@ -285,7 +289,6 @@ export default function HistoryPage() {
                       }}
                       className="group flex cursor-pointer items-center gap-3.5 rounded-[22px] border border-border-soft bg-surface p-3.5 shadow-[0_1px_3px_rgba(26,26,26,0.03)] transition hover:border-sage/45 active:scale-[0.99]"
                     >
-                      {/* Thumbnail + Puan rozeti */}
                       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-border-soft bg-linen">
                         {record.thumbnailDataUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -304,7 +307,6 @@ export default function HistoryPage() {
                         </span>
                       </div>
 
-                      {/* Orta Bilgi */}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5">
                           <span
@@ -329,7 +331,6 @@ export default function HistoryPage() {
                         )}
                       </div>
 
-                      {/* Sağ Favori + Ok */}
                       <div className="flex shrink-0 flex-col items-center gap-2">
                         <button
                           type="button"

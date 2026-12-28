@@ -2,11 +2,12 @@ import type { GarmentCategoryId, LabelAnalysisResult, VerdictLabel } from "./ana
 
 export interface ScanRecord {
   id: string;
+  ownerId: string;
   createdAt: string; // ISO timestamp
   category: GarmentCategoryId;
   /** Kullanıcının opsiyonel olarak düzenleyebileceği ürün/marka notu */
   customTitle?: string;
-  /** IndexedDB'de saklanan sıkıştırılmış önizleme (data URL) */
+  /** Sıkıştırılmış önizleme görseli (data URL) */
   thumbnailDataUrl: string;
   /** Başarılı analiz sonucu */
   analysis: LabelAnalysisResult;
@@ -15,6 +16,7 @@ export interface ScanRecord {
 }
 
 export interface UserQuotaState {
+  ownerId: string;
   remainingCredits: number;
   totalUsed: number;
   isPro: boolean;

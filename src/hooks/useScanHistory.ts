@@ -2,44 +2,56 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  STORAGE_CHANGE_EVENT,
-  storageService,
-} from "@/services/storage/storageService";
-import type { ScanRecord, StorageFilter } from "@/types/storage";
+  collection,
+  onSnapshot,
+  query,
+  where,
+  type Unsubscribe,
+} from "firebase/firestore";
+import { db, handleFirestoreError, OperationType } from "@/lib/firebase";
+import { useAuth } from "@/components/auth/AuthContext";
+import { storageService } from "@/services/storage/storageService";
+import type { ScanRecord } from "@/types/storage";
 
-export function useScanHistory(filter?: StorageFilter) {
+export function useScanHistory() {
+  const { user, isAuthLoading } = useAuth();
   const [scans, setScans] = useState<ScanRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const category = filter?.category;
-  const favoritesOnly = filter?.favoritesOnly;
-  const verdict = filter?.verdict;
-  const searchQuery = filter?.searchQuery;
-
-  const refresh = useCallback(async () => {
-    const list = await storageService.getScans({
-      category,
-      favoritesOnly,
-      verdict,
-      searchQuery,
-    });
-    setScans(list);
-    setIsLoading(false);
-  }, [category, favoritesOnly, verdict, searchQuery]);
-
   useEffect(() => {
-    void refresh();
+    if (isAuthLoading) return;
 
-    const handleChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ scope: string }>).detail;
-      if (!detail || detail.scope === "scans" || detail.scope === "all") {
-        void refresh();
+    if (!user) {
+      setScans([]);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    const q = query(collection(db, "scans"), where("ownerId", "==", user.uid));
+    let unsub: Unsubscribe | null = null;
+
+    unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as ScanRecord)
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        setScans(list);
+        setIsLoading(false);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, "scans");
       }
-    };
+    );
 
-    window.addEventListener(STORAGE_CHANGE_EVENT, handleChange);
-    return () => window.removeEventListener(STORAGE_CHANGE_EVENT, handleChange);
-  }, [refresh]);
+    return () => {
+      unsub?.();
+    };
+  }, [user, isAuthLoading]);
 
   const toggleFavorite = useCallback(async (id: string) => {
     await storageService.toggleFavorite(id);
@@ -60,7 +72,6 @@ export function useScanHistory(filter?: StorageFilter) {
   return {
     scans,
     isLoading,
-    refresh,
     toggleFavorite,
     deleteScan,
     updateTitle,

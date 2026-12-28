@@ -4,6 +4,15 @@ import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
 import type { GarmentCategoryId, LabelAnalysisResult } from "@/types/analysis";
 
+export class MissingGeminiKeyError extends Error {
+  constructor() {
+    super(
+      "Sunucuda GEMINI_API_KEY tanımlı değil. Bu oturum için kendi Gemini API anahtarınızı girebilir veya sunucuda Secret Manager üzerinden tanımlayabilirsiniz."
+    );
+    this.name = "MissingGeminiKeyError";
+  }
+}
+
 export const TEXTILE_ENGINEER_SYSTEM_INSTRUCTION = `Sen deneyimli bir Türk Tekstil Mühendisisin. Görevin, kullanıcıların yüklediği kıyafet bakım/içerik etiketlerini (hangi dilde olursa olsun) yüksek hassasiyetle okumak ve kullanıcının seçtiği ürün kategorisine göre bilimsel, tarafsız, anlaşılır ve pratik bir Türkçe analiz sunmaktır.
 
 TEMEL MÜHENDİSLİK KURALLARIN:
@@ -193,12 +202,16 @@ export async function analyzeGarmentLabel(params: {
   imageBase64: string;
   mimeType: string;
   category: GarmentCategoryId;
+  apiKeyOverride?: string;
 }): Promise<LabelAnalysisResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "your_gemini_api_key_here") {
-    throw new Error(
-      "Sunucuda GEMINI_API_KEY tanımlı değil. Lütfen .env.local dosyasına geçerli bir Gemini API anahtarı ekleyin."
-    );
+  const envKey = process.env.GEMINI_API_KEY?.trim();
+  const overrideKey = params.apiKeyOverride?.trim();
+  const apiKey =
+    (envKey && envKey !== "your_gemini_api_key_here" ? envKey : "") ||
+    (overrideKey && overrideKey.length >= 20 ? overrideKey : "");
+
+  if (!apiKey) {
+    throw new MissingGeminiKeyError();
   }
 
   const ai = new GoogleGenAI({ apiKey });

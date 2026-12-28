@@ -1,0 +1,245 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection scans (ID: client UUID) ->
+//    fields: id: string (required, immutable, 1..120),
+//            ownerId: string (required, immutable, 1..128, == request.auth.uid),
+//            createdAt: string (required, immutable, ISO-8601, 10..64),
+//            category: string (required, immutable, enum of 8 garment categories),
+//            customTitle: string (optional, mutable, <= 80),
+//            thumbnailDataUrl: string (required, immutable, data:image/*, <= 200000),
+//            analysis: map (required, immutable, validated structure with size bounds),
+//            isFavorite: bool (required, mutable).
+// 2. Collection quotas (ID: userId == request.auth.uid) ->
+//    fields: ownerId: string (required, immutable, == userId),
+//            remainingCredits: number (required, mutable, 0..1000, +20 max per update),
+//            totalUsed: number (required, mutable, monotonic 0..100000, +1 max per update),
+//            isPro: bool (required, false on create, immutable by client),
+//            waitlistJoined: bool (required, false on create, mutable),
+//            updatedAt: string (required, mutable, ISO-8601, 10..64).
+//
+// Access Matrix:
+// - scans: get/list: owner only (resource.data.ownerId == request.auth.uid);
+//          create: owner only (request.resource.data.ownerId == request.auth.uid && id == scanId);
+//          update: owner only (mutable fields: isFavorite, customTitle);
+//          delete: owner only.
+// - quotas: get: owner only (userId == request.auth.uid);
+//           list: denied;
+//           create: owner only (initial safe defaults, isPro == false);
+//           update: owner only (isPro & ownerId immutable; bounded credit/usage deltas);
+//           delete: denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidCategory(category) {
+      return category is string && category in [
+        'tshirt_shirt',
+        'knitwear',
+        'pants_jeans',
+        'coat_jacket',
+        'activewear',
+        'underwear_sleepwear',
+        'baby_kids',
+        'other'
+      ];
+    }
+
+    function isValidMetric(metric) {
+      return metric is map
+        && metric.keys().hasAll(['score', 'label', 'detail'])
+        && metric.keys().hasOnly(['score', 'label', 'detail'])
+        && metric.score is number
+        && metric.score >= 1
+        && metric.score <= 5
+        && metric.label is string
+        && metric.label.size() <= 60
+        && metric.detail is string
+        && metric.detail.size() <= 400;
+    }
+
+    function isValidAnalysis(analysis) {
+      return analysis is map
+        && analysis.keys().hasAll([
+          'is_valid_label',
+          'error_message',
+          'detected_language',
+          'overall_score',
+          'verdict',
+          'headline',
+          'fibers',
+          'metrics',
+          'engineer_comment',
+          'care_instructions',
+          'story_summary'
+        ])
+        && analysis.keys().hasOnly([
+          'is_valid_label',
+          'error_message',
+          'detected_language',
+          'overall_score',
+          'verdict',
+          'headline',
+          'fibers',
+          'metrics',
+          'engineer_comment',
+          'care_instructions',
+          'story_summary'
+        ])
+        && analysis.is_valid_label == true
+        && (analysis.error_message == null || (analysis.error_message is string && analysis.error_message.size() <= 300))
+        && analysis.detected_language is string
+        && analysis.detected_language.size() <= 60
+        && analysis.overall_score is number
+        && analysis.overall_score >= 1
+        && analysis.overall_score <= 10
+        && analysis.verdict is string
+        && analysis.verdict in ['Alınabilir', 'Dikkatli Ol', 'Uzak Dur']
+        && analysis.headline is string
+        && analysis.headline.size() <= 200
+        && analysis.fibers is list
+        && analysis.fibers.size() <= 15
+        && analysis.metrics is map
+        && analysis.metrics.keys().hasAll(['breathability', 'pilling_risk', 'shrinkage_risk', 'care_ease'])
+        && analysis.metrics.keys().hasOnly(['breathability', 'pilling_risk', 'shrinkage_risk', 'care_ease'])
+        && isValidMetric(analysis.metrics.breathability)
+        && isValidMetric(analysis.metrics.pilling_risk)
+        && isValidMetric(analysis.metrics.shrinkage_risk)
+        && isValidMetric(analysis.metrics.care_ease)
+        && analysis.engineer_comment is string
+        && analysis.engineer_comment.size() <= 2000
+        && analysis.care_instructions is list
+        && analysis.care_instructions.size() <= 20
+        && analysis.story_summary is string
+        && analysis.story_summary.size() <= 400;
+    }
+
+    function isValidScan(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'createdAt',
+          'category',
+          'thumbnailDataUrl',
+          'analysis',
+          'isFavorite'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'createdAt',
+          'category',
+          'customTitle',
+          'thumbnailDataUrl',
+          'analysis',
+          'isFavorite'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 120
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.createdAt is string
+        && data.createdAt.size() >= 10
+        && data.createdAt.size() <= 64
+        && isValidCategory(data.category)
+        && (!('customTitle' in data) || (data.customTitle is string && data.customTitle.size() <= 80))
+        && data.thumbnailDataUrl is string
+        && data.thumbnailDataUrl.size() <= 200000
+        && (data.thumbnailDataUrl == '' || data.thumbnailDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        && data.isFavorite is bool
+        && isValidAnalysis(data.analysis);
+    }
+
+    function isValidQuota(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'remainingCredits',
+          'totalUsed',
+          'isPro',
+          'waitlistJoined',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'remainingCredits',
+          'totalUsed',
+          'isPro',
+          'waitlistJoined',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.remainingCredits is number
+        && data.remainingCredits >= 0
+        && data.remainingCredits <= 1000
+        && data.totalUsed is number
+        && data.totalUsed >= 0
+        && data.totalUsed <= 100000
+        && data.isPro is bool
+        && data.waitlistJoined is bool
+        && data.updatedAt is string
+        && data.updatedAt.size() >= 10
+        && data.updatedAt.size() <= 64;
+    }
+
+    match /scans/{scanId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.id == scanId
+        && isValidScan(request.resource.data);
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt', 'category', 'thumbnailDataUrl', 'analysis'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFavorite', 'customTitle'])
+        && isValidScan(request.resource.data);
+
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /quotas/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && request.resource.data.isPro == false
+        && request.resource.data.totalUsed == 0
+        && request.resource.data.remainingCredits == 5
+        && request.resource.data.waitlistJoined == false
+        && isValidQuota(request.resource.data);
+
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == userId
+        && areImmutableFieldsUnchanged(['ownerId', 'isPro'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remainingCredits', 'totalUsed', 'waitlistJoined', 'updatedAt'])
+        && isValidQuota(request.resource.data)
+        && request.resource.data.totalUsed >= resource.data.totalUsed
+        && request.resource.data.totalUsed <= resource.data.totalUsed + 1
+        && request.resource.data.remainingCredits <= resource.data.remainingCredits + 20;
+
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
