@@ -16,3 +16,4 @@ android/
 ios/
 capacitor-web/
 capacitor.config.ts
+.github/
