@@ -12,10 +12,13 @@ import {
   Check,
   LogOut,
   KeyRound,
+  Palette,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import { useAuth } from "@/components/auth/AuthContext";
 import { GoogleSignInCard } from "@/components/auth/GoogleSignInCard";
+import { useStudioTheme } from "@/components/theme/ThemeContext";
+import { WardrobeReportCard } from "@/components/profile/WardrobeReportCard";
 import { useQuota } from "@/hooks/useQuota";
 import { useScanHistory } from "@/hooks/useScanHistory";
 import { useProModal } from "@/components/monetization/ProModalContext";
@@ -28,6 +31,7 @@ export default function ProfilePage() {
     sessionGeminiKey,
     setSessionGeminiKey,
   } = useAuth();
+  const { theme, openThemePicker } = useStudioTheme();
   const { quota, addDemoCredits } = useQuota();
   const { scans, clearAll } = useScanHistory();
   const { openProModal } = useProModal();
@@ -67,15 +71,45 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <section className="rounded-[24px] bg-gradient-to-br from-[#164237] via-[#1D5B4C] to-[#C97D16] p-5 text-cream shadow-sm">
         <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
-          Hesap & Haklar
+          Hesap, Tema & Gardırop
         </span>
         <h1 className="mt-1.5 font-serif text-2xl font-semibold tracking-tight text-white">
           Profilim & Tarama Hakları
         </h1>
       </section>
+
+      {/* Atölye Fon Teması Seçici Kartı */}
+      <button
+        type="button"
+        onClick={openThemePicker}
+        className="glass-card flex w-full items-center justify-between gap-3 rounded-2xl border border-white/80 p-4 text-left shadow-xs transition hover:border-coral/45 active:scale-[0.99]"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            style={{ backgroundColor: theme.activePillBg }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-xs"
+          >
+            <Palette className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
+              Aktif Atölye Fon Teması
+            </p>
+            <p className="truncate font-serif text-base font-semibold text-ink">
+              {theme.label}
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 rounded-full bg-coral-soft px-3 py-1 text-xs font-bold text-coral">
+          Değiştir
+        </span>
+      </button>
+
+      {/* Gardırop Karnen */}
+      {user && <WardrobeReportCard scans={scans} />}
 
       {isAuthLoading ? (
         <div className="h-44 animate-pulse rounded-3xl border border-border-soft bg-surface" />

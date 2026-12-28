@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { BookOpen, Clock, ScanLine, User } from "lucide-react";
+import { useStudioTheme } from "@/components/theme/ThemeContext";
 
 const NAV_ITEMS = [
   { href: "/", label: "Tara", icon: ScanLine },
@@ -14,11 +15,13 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { theme } = useStudioTheme();
 
   return (
     <nav
       aria-label="Ana gezinme"
-      className="shrink-0 z-40 w-full border-t border-white/10 bg-[#162722]/95 px-2.5 pt-2 pb-safe backdrop-blur-lg"
+      style={{ backgroundColor: theme.chromeBg }}
+      className="shrink-0 z-40 w-full border-t border-white/10 px-2.5 pt-2 pb-safe backdrop-blur-lg transition-colors duration-300"
     >
       <ul className="grid grid-cols-4 gap-1.5">
         {NAV_ITEMS.map((item) => {
@@ -38,7 +41,8 @@ export function BottomNav() {
                   <motion.span
                     layoutId="bottom-nav-active-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 -z-10 rounded-2xl bg-coral shadow-sm"
+                    style={{ backgroundColor: theme.activePillBg }}
+                    className="absolute inset-0 -z-10 rounded-2xl shadow-sm"
                   />
                 )}
                 <Icon

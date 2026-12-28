@@ -2,15 +2,24 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ExternalLink, KeyRound } from "lucide-react";
+import {
+  AlertCircle,
+  ExternalLink,
+  FlaskConical,
+  KeyRound,
+  Palette,
+  Sparkles,
+} from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
+import { SAMPLE_LABEL_DEMOS, type SampleLabelDemo } from "@/data/sampleLabels";
 import {
   compressLabelImage,
   type CompressedImagePayload,
 } from "@/lib/imageCompressor";
 import { storageService } from "@/services/storage/storageService";
 import { useAuth } from "@/components/auth/AuthContext";
+import { useStudioTheme } from "@/components/theme/ThemeContext";
 import { useQuota } from "@/hooks/useQuota";
 import { useProModal } from "@/components/monetization/ProModalContext";
 import { CategorySelector } from "@/components/scan/CategorySelector";
@@ -44,6 +53,7 @@ export default function ScanHomePage() {
     setSessionGeminiKey,
     signInWithGoogle,
   } = useAuth();
+  const { theme, openThemePicker } = useStudioTheme();
   const { hasCredits, consumeCredit } = useQuota();
   const { openProModal } = useProModal();
 
@@ -58,16 +68,18 @@ export default function ScanHomePage() {
   const [needsSessionKey, setNeedsSessionKey] = useState(false);
   const [draftApiKey, setDraftApiKey] = useState("");
   const [currentRecord, setCurrentRecord] = useState<ScanRecord | null>(null);
+  const [isDemoPreview, setIsDemoPreview] = useState(false);
 
   const scrollToTop = () => {
     if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const handleFileSelected = async (file: File) => {
     setLocalError(null);
     setNeedsSessionKey(false);
+    setIsDemoPreview(false);
     setIsCompressing(true);
     try {
       const compressed = await compressLabelImage(file);
@@ -84,10 +96,27 @@ export default function ScanHomePage() {
     }
   };
 
+  /** Yanında fiziksel etiket olmayan kullanıcılar için 1 dokunuşla hak düşmeden anında demo */
+  const handleRunSampleDemo = (sample: SampleLabelDemo) => {
+    setIsDemoPreview(true);
+    setSelectedCategory(sample.category);
+    setCurrentRecord({
+      id: sample.id,
+      ownerId: user?.uid ?? "demo",
+      createdAt: new Date().toISOString(),
+      category: sample.category,
+      customTitle: sample.title,
+      thumbnailDataUrl: "",
+      analysis: sample.analysis,
+      isFavorite: false,
+    });
+    setPhase("result");
+    scrollToTop();
+  };
+
   const handleAnalyze = async (overrideKey?: string) => {
     if (!preparedImage) return;
 
-    // Giriş yapılmadıysa tam kaydetme/analiz anında Google ile giriş iste (giriş duvarı yok)
     let activeUser = user;
     if (!activeUser) {
       activeUser = await signInWithGoogle();
@@ -106,6 +135,7 @@ export default function ScanHomePage() {
 
     setLocalError(null);
     setNeedsSessionKey(false);
+    setIsDemoPreview(false);
     setPhase("analyzing");
     scrollToTop();
 
@@ -152,7 +182,6 @@ export default function ScanHomePage() {
 
       const analysis = json.data;
 
-      // Etiket bulanık veya alakasız fotoğraf -> Hak KESİNLİKLE düşülmez
       if (!analysis.is_valid_label) {
         setEdgeCaseMessage(
           analysis.error_message ||
@@ -189,7 +218,7 @@ export default function ScanHomePage() {
   };
 
   const handleToggleFavorite = async () => {
-    if (!currentRecord) return;
+    if (!currentRecord || isDemoPreview) return;
     const updated = await storageService.toggleFavorite(currentRecord.id);
     if (updated) {
       setCurrentRecord(updated);
@@ -202,6 +231,7 @@ export default function ScanHomePage() {
     setEdgeCaseMessage("");
     setLocalError(null);
     setNeedsSessionKey(false);
+    setIsDemoPreview(false);
     setPhase("idle");
     scrollToTop();
   };
@@ -245,13 +275,25 @@ export default function ScanHomePage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          className="space-y-3"
         >
+          {isDemoPreview && (
+            <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber/35 bg-amber-soft/95 px-3.5 py-2.5 text-xs font-semibold text-amber">
+              <div className="flex items-center gap-2 min-w-0">
+                <FlaskConical className="h-4 w-4 shrink-0" />
+                <span className="truncate">
+                  Örnek Demo Analizi · Tarama hakkınızdan düşülmedi
+                </span>
+              </div>
+            </div>
+          )}
+
           <AnalysisResultView
             analysis={currentRecord.analysis}
             category={currentRecord.category}
             customTitle={currentRecord.customTitle}
             isFavorite={currentRecord.isFavorite}
-            onToggleFavorite={handleToggleFavorite}
+            onToggleFavorite={isDemoPreview ? undefined : handleToggleFavorite}
             onScanAnother={handleResetAll}
           />
         </motion.div>
@@ -263,18 +305,38 @@ export default function ScanHomePage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="space-y-5"
+          className="space-y-4"
         >
           {!preparedImage && (
-            <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#164237] via-[#1D5B4C] to-[#25446E] p-5 text-cream shadow-[0_14px_30px_-14px_rgba(22,39,34,0.65)]">
+            <section
+              className={`relative overflow-hidden rounded-[26px] bg-gradient-to-br ${theme.heroGradient} p-5 text-cream shadow-[0_14px_30px_-14px_rgba(22,39,34,0.65)] transition-all duration-500`}
+            >
               <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[#D95338]/25 blur-2xl" />
-              <div className="pointer-events-none absolute -bottom-10 left-8 h-28 w-28 rounded-full bg-[#E09F3E]/20 blur-2xl" />
-              <div className="relative space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
-                  Label Hunter Studio
-                </span>
-                <h1 className="font-serif text-[24px] font-semibold leading-[1.18] tracking-tight text-white">
-                  Etiketi okut, kumaşın gerçek kalitesini yakala.
+              <div className="pointer-events-none absolute -bottom-10 left-8 h-28 w-28 rounded-full bg-[#E09F3E]/25 blur-2xl" />
+              <div className="relative space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
+                    <Sparkles className="h-3 w-3" />
+                    <span>
+                      {theme.id === "newyear"
+                        ? "Yılbaşı Özel · Label Hunter"
+                        : "Label Hunter Studio"}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={openThemePicker}
+                    className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-white/25"
+                  >
+                    <Palette className="h-3 w-3" />
+                    <span>{theme.label}</span>
+                  </button>
+                </div>
+
+                <h1 className="font-serif text-[23px] font-semibold leading-[1.18] tracking-tight text-white">
+                  {theme.id === "newyear"
+                    ? "Yılbaşı alışverişinde etiketi okut, gerçek kaliteyi yakala."
+                    : "Etiketi okut, kumaşın gerçek kalitesini yakala."}
                 </h1>
                 <p className="text-xs leading-relaxed text-cream/85">
                   Aynı kumaş bir yağmurlukta harikayken yazlık bir tişörtte terletebilir — önce
@@ -323,7 +385,7 @@ export default function ScanHomePage() {
           {needsSessionKey && (
             <div
               role="alert"
-              className="space-y-3 rounded-2xl border border-sage/35 bg-surface p-4 shadow-xs"
+              className="glass-card space-y-3 rounded-2xl border border-sage/35 p-4 shadow-xs"
             >
               <div className="flex items-start gap-2.5">
                 <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
@@ -332,9 +394,7 @@ export default function ScanHomePage() {
                     Bu Oturum İçin Gemini API Anahtarı Girin
                   </h2>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
-                    Ücretsiz deneme ortamında sunucu kasa anahtarı etkinleştirilmediği için
-                    anahtarınızı yalnızca bu tarayıcı oturumu boyunca bellekte tutarak hemen test
-                    edebilirsiniz.
+                    Anahtarınız yalnızca bu tarayıcı oturumu boyunca bellekte tutulur.
                   </p>
                 </div>
               </div>
@@ -354,7 +414,7 @@ export default function ScanHomePage() {
                     setSessionGeminiKey(trimmed);
                     void handleAnalyze(trimmed);
                   }}
-                  className="shrink-0 rounded-xl bg-sage px-3.5 py-2 text-xs font-semibold text-cream transition hover:bg-sage-dark"
+                  className="shrink-0 rounded-xl bg-coral px-3.5 py-2 text-xs font-bold text-white transition hover:bg-coral-dark"
                 >
                   Analiz Et
                 </button>
@@ -371,6 +431,50 @@ export default function ScanHomePage() {
             onResetImage={() => setPreparedImage(null)}
             onNeedCredits={() => openProModal("quota_exhausted")}
           />
+
+          {/* Örnek Etiketle Hemen Dene — Aha! anı için 1 dokunuşlu demo */}
+          {!preparedImage && (
+            <section className="glass-card space-y-2.5 rounded-[24px] border border-white/80 p-4 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <FlaskConical className="h-3.5 w-3.5 text-coral" />
+                  <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink">
+                    Yanında Etiket Yok mu? Hemen Dene
+                  </h2>
+                </div>
+                <span className="text-[10px] font-semibold text-emerald-brand">
+                  Ücretsiz Demo
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {SAMPLE_LABEL_DEMOS.map((sample) => (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    onClick={() => handleRunSampleDemo(sample)}
+                    className="flex flex-col items-start rounded-2xl border border-border-soft bg-white/95 p-3 text-left transition hover:border-coral/50 active:scale-[0.98]"
+                  >
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        sample.badgeTone === "good"
+                          ? "bg-emerald-soft text-emerald-brand"
+                          : "bg-terracotta-soft text-terracotta"
+                      }`}
+                    >
+                      {sample.badgeText}
+                    </span>
+                    <span className="mt-1.5 font-serif text-sm font-semibold text-ink">
+                      {sample.title}
+                    </span>
+                    <span className="mt-0.5 text-[11px] text-ink-muted">
+                      {sample.subtitle}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

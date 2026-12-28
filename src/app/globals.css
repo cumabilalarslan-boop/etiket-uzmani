@@ -54,17 +54,38 @@ body {
   padding-bottom: max(0.65rem, var(--safe-area-bottom));
 }
 
-/* Marjinal tekstil & etiket arka plan katmanları */
-.textile-desktop-backdrop {
+/* ===== 4 ATÖLYE FON TEMASI ===== */
+
+/* 1. Yılbaşı Özel (Bordo Kadife, Ekose & Altın) */
+.theme-desktop-newyear {
+  background-image:
+    linear-gradient(160deg, rgba(48, 16, 25, 0.78), rgba(22, 58, 44, 0.62), rgba(110, 29, 47, 0.55)),
+    url("/images/theme-newyear.jpg");
+  background-size: cover;
+  background-position: center;
+}
+.theme-canvas-newyear {
+  background-image:
+    radial-gradient(
+      ellipse 88% 72% at 50% 48%,
+      rgba(252, 248, 242, 0.87) 0%,
+      rgba(252, 248, 242, 0.72) 60%,
+      rgba(252, 248, 242, 0.4) 100%
+    ),
+    url("/images/theme-newyear.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* 2. Atölye Klasik */
+.theme-desktop-atelier {
   background-image:
     linear-gradient(160deg, rgba(22, 39, 34, 0.72), rgba(37, 68, 110, 0.56), rgba(145, 55, 36, 0.45)),
     url("/images/textile-bg.jpg");
   background-size: cover;
   background-position: center;
-  background-attachment: fixed;
 }
-
-.textile-app-canvas {
+.theme-canvas-atelier {
   background-image:
     radial-gradient(
       ellipse 88% 72% at 50% 48%,
@@ -77,9 +98,38 @@ body {
   background-position: center;
 }
 
-/* Frosted editoryal kart yüzeyi — fon görselini zarifçe hissettirirken metni jilet gibi okunaklı tutar */
+/* 3. Indigo Denim */
+.theme-desktop-denim {
+  background-image:
+    linear-gradient(160deg, rgba(20, 34, 56, 0.78), rgba(37, 68, 110, 0.58), rgba(128, 76, 30, 0.48)),
+    url("/images/theme-denim.jpg");
+  background-size: cover;
+  background-position: center;
+}
+.theme-canvas-denim {
+  background-image:
+    radial-gradient(
+      ellipse 88% 72% at 50% 48%,
+      rgba(248, 249, 252, 0.86) 0%,
+      rgba(248, 249, 252, 0.72) 60%,
+      rgba(248, 249, 252, 0.42) 100%
+    ),
+    url("/images/theme-denim.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* 4. Sade Galeri */
+.theme-desktop-minimal {
+  background: linear-gradient(155deg, #21201E 0%, #2D2B27 55%, #1D352E 100%);
+}
+.theme-canvas-minimal {
+  background: linear-gradient(180deg, #FAF7F2 0%, #F4EFE6 100%);
+}
+
+/* Frosted editoryal kart yüzeyi */
 .glass-card {
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: rgba(255, 255, 255, 0.91);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }

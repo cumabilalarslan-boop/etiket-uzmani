@@ -11,3 +11,8 @@ coverage/
 *.d.ts
 *.tsbuildinfo
 README.md
+MOBILE_RELEASE_GUIDE.md
+android/
+ios/
+capacitor-web/
+capacitor.config.ts

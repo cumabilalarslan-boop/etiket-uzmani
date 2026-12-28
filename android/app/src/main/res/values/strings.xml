@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Label Hunter</string>
+    <string name="title_activity_main">Label Hunter</string>
+    <string name="package_name">com.labelhunter.app</string>
+    <string name="custom_url_scheme">com.labelhunter.app</string>
+</resources>

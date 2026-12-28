@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   Heart,
+  Scale,
   ScanLine,
   Search,
   SlidersHorizontal,
@@ -16,9 +17,11 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { GoogleSignInCard } from "@/components/auth/GoogleSignInCard";
 import { useScanHistory } from "@/hooks/useScanHistory";
 import { HistoryDetailView } from "@/components/history/HistoryDetailView";
+import { CompareView } from "@/components/history/CompareView";
 import type { GarmentCategoryId, VerdictLabel } from "@/types/analysis";
 
 type VerdictFilter = "all" | VerdictLabel;
+type HistoryTabMode = "list" | "compare";
 
 const VERDICT_FILTERS: { id: VerdictFilter; label: string }[] = [
   { id: "all", label: "Tümü" },
@@ -46,6 +49,7 @@ function formatShortDate(iso: string): string {
 
 export default function HistoryPage() {
   const { user, isAuthLoading } = useAuth();
+  const [tabMode, setTabMode] = useState<HistoryTabMode>("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>("all");
@@ -111,10 +115,10 @@ export default function HistoryPage() {
       <section className="flex items-end justify-between gap-2 rounded-[24px] bg-gradient-to-br from-[#D95338] via-[#B94632] to-[#1D5B4C] p-5 text-cream shadow-sm">
         <div>
           <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
-            Arşiv & Favoriler
+            Arşiv & Kıyaslama
           </span>
           <h1 className="mt-1.5 font-serif text-2xl font-semibold tracking-tight text-white">
-            Tarama Geçmişim
+            {tabMode === "compare" ? "İki Etiketi Kıyasla" : "Tarama Geçmişim"}
           </h1>
         </div>
         {user && allScans.length > 0 && (
@@ -124,7 +128,37 @@ export default function HistoryPage() {
         )}
       </section>
 
-      {isAuthLoading || isLoading ? (
+      {/* Geçmişim / Kıyasla A vs B Sekme Seçici */}
+      <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl border border-white/80 p-1 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setTabMode("list")}
+          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+            tabMode === "list"
+              ? "bg-coral text-white shadow-xs"
+              : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          <Clock className="h-4 w-4" />
+          <span>Geçmişim</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTabMode("compare")}
+          className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+            tabMode === "compare"
+              ? "bg-coral text-white shadow-xs"
+              : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          <Scale className="h-4 w-4" />
+          <span>Kıyasla (A vs B)</span>
+        </button>
+      </div>
+
+      {tabMode === "compare" ? (
+        <CompareView scans={allScans} />
+      ) : isAuthLoading || isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
             <div

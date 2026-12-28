@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
+import { useStudioTheme, type StudioThemeOption } from "@/components/theme/ThemeContext";
 import type {
   FiberTypeTR,
   GarmentCategoryId,
@@ -31,31 +32,31 @@ const VERDICT_STORY_COLORS: Record<
   { accent: string; pillBg: string; pillText: string }
 > = {
   Alınabilir: {
-    accent: "#3F7D58",
-    pillBg: "#E8F4EC",
-    pillText: "#2F6444",
+    accent: "#1E7A56",
+    pillBg: "#E1F5EC",
+    pillText: "#165C41",
   },
   "Dikkatli Ol": {
-    accent: "#C88A2E",
-    pillBg: "#FBF3E4",
-    pillText: "#9E6A1C",
+    accent: "#C97D16",
+    pillBg: "#FDF1DA",
+    pillText: "#965A0B",
   },
   "Uzak Dur": {
-    accent: "#C4533D",
-    pillBg: "#FCECE8",
-    pillText: "#A33E2B",
+    accent: "#C84331",
+    pillBg: "#FDE9E5",
+    pillText: "#9E2E20",
   },
 };
 
 const FIBER_HEX_COLORS: Record<FiberTypeTR, string[]> = {
-  Doğal: ["#4A6B5D", "#6C8E7D", "#8BA99A"],
-  "Yarı Sentetik": ["#5E8194", "#7E9FB0", "#9EB9C7"],
-  Sentetik: ["#C88A2E", "#C4533D", "#A96E4B"],
+  Doğal: ["#1D5B4C", "#3A7D6B", "#699E8F"],
+  "Yarı Sentetik": ["#25446E", "#486B99", "#7492BA"],
+  Sentetik: ["#C97D16", "#D95338", "#9E5C3B"],
 };
 
 function getStoryFiberColor(type: FiberTypeTR, idx: number): string {
   const arr = FIBER_HEX_COLORS[type] ?? FIBER_HEX_COLORS.Sentetik;
-  return arr[idx % arr.length] ?? "#4A6B5D";
+  return arr[idx % arr.length] ?? "#1D5B4C";
 }
 
 function slugifyFileName(text: string): string {
@@ -74,16 +75,18 @@ function slugifyFileName(text: string): string {
 
 /**
  * 9:16 Instagram Story (1080x1920 çıktısı veren 360x640 tabanlı) paylaşım şablonu.
- * html-to-image uyumluluğu için tüm kritik renkler doğrudan hex değerleriyle tanımlanmıştır.
+ * Seçili atölye temasıyla (örn. Yılbaşı Özel) uyumlu renk ve şerit uygular.
  */
 function StoryCanvas({
   analysis,
   category,
   customTitle,
+  studioTheme,
 }: {
   analysis: LabelAnalysisResult;
   category: GarmentCategoryId;
   customTitle?: string;
+  studioTheme: StudioThemeOption;
 }) {
   const categoryLabel = CATEGORY_MAP[category]?.label ?? "Kıyafet Analizi";
   const palette =
@@ -106,22 +109,22 @@ function StoryCanvas({
     analysis.engineer_comment?.trim() ||
     analysis.headline;
 
+  const canvasBg = studioTheme.id === "newyear" ? "#FCF8F2" : "#FAF7F2";
+
   return (
     <div
       style={{
         width: 360,
         height: 640,
-        backgroundColor: "#FAFAF8",
-        color: "#1A1A1A",
+        backgroundColor: canvasBg,
+        color: "#171614",
         fontFamily: "var(--font-jakarta), system-ui, -apple-system, sans-serif",
       }}
       className="relative flex flex-col justify-between overflow-hidden rounded-[24px] p-6 select-none"
     >
-      {/* Üst ince editoryal vurgu şeridi */}
+      {/* Üst editoryal tema şeridi */}
       <div
-        style={{
-          background: "linear-gradient(90deg, #1D5B4C 0%, #D95338 55%, #E09F3E 100%)",
-        }}
+        style={{ background: studioTheme.storyRibbonGradient }}
         className="absolute inset-x-0 top-0 h-2.5"
       />
 
@@ -129,7 +132,7 @@ function StoryCanvas({
       <div className="pt-1 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div
-            style={{ backgroundColor: "#D95338", color: "#FFFFFF" }}
+            style={{ backgroundColor: studioTheme.activePillBg, color: "#FFFFFF" }}
             className="flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold"
           >
             {APP_CONFIG.monogram}
@@ -145,10 +148,10 @@ function StoryCanvas({
               {APP_CONFIG.name}
             </div>
             <div
-              style={{ color: "#25446E" }}
-              className="text-[9px] font-bold uppercase tracking-[0.14em]"
+              style={{ color: studioTheme.swatchPrimary }}
+              className="text-[9px] font-bold uppercase tracking-[0.13em]"
             >
-              Tekstil Analiz Raporu
+              {studioTheme.storyTagline || "Tekstil Analiz Raporu"}
             </div>
           </div>
         </div>
@@ -365,7 +368,11 @@ function StoryCanvas({
 
       {/* Story Özet Alıntısı */}
       <div
-        style={{ backgroundColor: "#EBF1EE", color: "#2D443A" }}
+        style={{
+          backgroundColor:
+            studioTheme.id === "newyear" ? "#F7EAE6" : "#E2F2EC",
+          color: studioTheme.id === "newyear" ? "#5C1B2A" : "#164237",
+        }}
         className="rounded-2xl px-4 py-3"
       >
         <p className="text-[11.5px] font-medium leading-relaxed">
@@ -376,13 +383,13 @@ function StoryCanvas({
       {/* Alt Marka İmzası */}
       <div className="flex items-center justify-between pt-1">
         <span
-          style={{ color: "#5E5C57" }}
+          style={{ color: "#55524B" }}
           className="text-[10px] font-medium"
         >
           Etiketi okut, kumaşı tanı
         </span>
         <span
-          style={{ color: "#4A6B5D" }}
+          style={{ color: studioTheme.swatchPrimary }}
           className="text-[11px] font-bold tracking-tight"
         >
           {APP_CONFIG.handle}
@@ -397,6 +404,7 @@ export function StoryShareTrigger({
   category,
   customTitle,
 }: StoryShareTriggerProps) {
+  const { theme } = useStudioTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -414,7 +422,7 @@ export function StoryShareTrigger({
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
         pixelRatio: 3, // 360x640 -> 1080x1920 Full HD 9:16 Story
-        backgroundColor: "#FAFAF8",
+        backgroundColor: "#FAF7F2",
       });
       const link = document.createElement("a");
       link.download = fileName;
@@ -436,7 +444,7 @@ export function StoryShareTrigger({
       const blob = await toBlob(cardRef.current, {
         cacheBust: true,
         pixelRatio: 3,
-        backgroundColor: "#FAFAF8",
+        backgroundColor: "#FAF7F2",
       });
       if (!blob) {
         throw new Error("PNG oluşturulamadı");
@@ -457,7 +465,6 @@ export function StoryShareTrigger({
         });
         setStatusNote("Paylaşım menüsü açıldı.");
       } else {
-        // Masaüstü veya dosya paylaşımını desteklemeyen tarayıcılarda otomatik indir
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.download = fileName;
@@ -469,7 +476,6 @@ export function StoryShareTrigger({
         );
       }
     } catch (err) {
-      // Kullanıcı paylaşım penceresini kendisi kapattıysa hata gösterme
       if (err instanceof Error && err.name === "AbortError") {
         setStatusNote(null);
       } else {
@@ -488,7 +494,7 @@ export function StoryShareTrigger({
           setStatusNote(null);
           setIsOpen(true);
         }}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-sage px-4 py-3.5 text-sm font-semibold text-cream shadow-sm transition hover:bg-sage-dark active:scale-[0.99]"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#D95338] to-[#E09F3E] px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99]"
       >
         <Instagram className="h-4.5 w-4.5" />
         <span>Instagram Story&apos;de Paylaş</span>
@@ -521,7 +527,7 @@ export function StoryShareTrigger({
               <div className="flex items-center justify-between border-b border-border-soft px-5 py-3.5">
                 <div>
                   <h2 className="font-serif text-base font-semibold text-ink">
-                    Story Kartı Önizleme
+                    Story Kartı Önizleme ({theme.label})
                   </h2>
                   <p className="text-[11px] text-ink-subtle">
                     9:16 Dikey · 1080×1920 HD PNG
@@ -545,6 +551,7 @@ export function StoryShareTrigger({
                       analysis={analysis}
                       category={category}
                       customTitle={customTitle}
+                      studioTheme={theme}
                     />
                   </div>
                 </div>
@@ -560,6 +567,7 @@ export function StoryShareTrigger({
                     analysis={analysis}
                     category={category}
                     customTitle={customTitle}
+                    studioTheme={theme}
                   />
                 </div>
               </div>
