@@ -39,23 +39,14 @@ function estimateBase64ByteLength(base64: string): number {
 
 export async function POST(
   request: NextRequest
-): Promise<NextResponse<AnalyzeLabelResponse & { needsApiKey?: boolean }>> {
-  // 1. Firebase Auth ID Token doğrulaması
+): Promise<NextResponse<AnalyzeLabelResponse>> {
+  // 1. İsteğe bağlı Firebase Auth ID Token doğrulaması (ilk 3 misafir taraması üyeliksiz desteklenir)
   const decoded = await verifyFirebaseIdToken(request.headers.get("authorization"));
-  if (!decoded) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Etiket analizi yapmak için Google hesabınızla giriş yapmanız gerekiyor.",
-        shouldDeductCredit: false,
-      },
-      { status: 401 }
-    );
-  }
 
-  // 2. Kullanıcı + IP bazlı Rate Limit kontrolü
+  // 2. Kullanıcı veya IP bazlı Rate Limit kontrolü
   const clientIp = getClientIp(request);
-  const rateCheck = checkRateLimit(`${decoded.uid}:${clientIp}`);
+  const rateIdentity = decoded ? `user:${decoded.uid}:${clientIp}` : `guest:${clientIp}`;
+  const rateCheck = checkRateLimit(rateIdentity);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       {
@@ -134,14 +125,12 @@ export async function POST(
     );
   }
 
-  // 6. Sunucu tarafı Gemini çağrısı
-  const sessionKey = request.headers.get("x-gemini-api-key") ?? undefined;
+  // 6. Sunucu tarafı Gemini çağrısı (yalnızca sunucu ortam değişkeni / Secret Manager üzerinden)
   try {
     const analysis = await analyzeGarmentLabel({
       imageBase64: pureBase64,
       mimeType,
       category,
-      apiKeyOverride: sessionKey,
     });
 
     return NextResponse.json(
@@ -162,9 +151,9 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error: err.message,
+          error:
+            "Analiz servisi şu an bakım aşamasında. Sunucu yapay zekâ bağlantısı tamamlandığında tüm etiketler otomatik analiz edilecektir.",
           shouldDeductCredit: false,
-          needsApiKey: true,
         },
         { status: 503 }
       );

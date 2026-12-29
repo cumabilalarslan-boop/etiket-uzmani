@@ -2,8 +2,25 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, Search, Sparkles, WashingMachine, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { CARE_SYMBOLS, FABRIC_DICTIONARY } from "@/data/fabricGuide";
+import {
+  AlertTriangle,
+  Ban,
+  BookOpen,
+  CheckCircle2,
+  Droplets,
+  Flame,
+  Hand,
+  Minus,
+  Search,
+  ShieldOff,
+  Sparkles,
+  WashingMachine,
+} from "lucide-react";
+import {
+  CARE_SYMBOLS,
+  FABRIC_DICTIONARY,
+  type CareSymbolIconKey,
+} from "@/data/fabricGuide";
 import type { FiberOrigin } from "@/types/analysis";
 
 type GuideTab = "fabrics" | "symbols";
@@ -18,8 +35,18 @@ const ORIGIN_FILTERS: { id: OriginFilter; label: string }[] = [
 
 const ORIGIN_BADGE_STYLE: Record<FiberOrigin, string> = {
   natural: "bg-emerald-soft text-emerald-brand",
-  semi_synthetic: "bg-sage-soft text-sage",
+  semi_synthetic: "bg-denim-soft text-denim",
   synthetic: "bg-amber-soft text-amber",
+};
+
+const CARE_ICON_MAP: Record<CareSymbolIconKey, typeof Droplets> = {
+  wash_gentle: Droplets,
+  wash_hand: Hand,
+  no_tumble_dry: Ban,
+  flat_dry: Minus,
+  iron_low: Flame,
+  no_bleach: ShieldOff,
+  dry_clean: Sparkles,
 };
 
 function MiniDots({ value }: { value: number }) {
@@ -72,8 +99,7 @@ export default function GuidePage() {
   }, [search]);
 
   return (
-    <div className="space-y-5">
-      {/* Başlık */}
+    <div className="space-y-4">
       <section className="rounded-[24px] bg-gradient-to-br from-[#25446E] to-[#1D5B4C] p-5 text-cream shadow-sm">
         <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
           Tekstil Rehberi
@@ -86,7 +112,6 @@ export default function GuidePage() {
         </p>
       </section>
 
-      {/* Sekme Seçici */}
       <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl border border-white/80 p-1 shadow-xs">
         <button
           type="button"
@@ -97,7 +122,7 @@ export default function GuidePage() {
               : "text-ink-muted hover:text-ink"
           }`}
         >
-          <BookOpen className="h-4 w-4" />
+          <BookOpen className="h-4 w-4" strokeWidth={1.75} />
           <span>Kumaş Sözlüğü</span>
         </button>
         <button
@@ -109,14 +134,16 @@ export default function GuidePage() {
               : "text-ink-muted hover:text-ink"
           }`}
         >
-          <WashingMachine className="h-4 w-4" />
+          <WashingMachine className="h-4 w-4" strokeWidth={1.75} />
           <span>Yıkama Sembolleri</span>
         </button>
       </div>
 
-      {/* Arama Kutusu */}
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+        <Search
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+          strokeWidth={1.75}
+        />
         <input
           type="search"
           value={search}
@@ -126,11 +153,10 @@ export default function GuidePage() {
               ? "Kumaş ara (örn. Viskon, Baumwolle, Lyocell...)"
               : "Sembol veya talimat ara (örn. kurutma, 30°, ütü...)"
           }
-          className="w-full rounded-2xl border border-border-soft bg-surface py-3 pl-10 pr-4 text-sm text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+          className="w-full rounded-2xl border border-border-soft bg-white/95 py-3 pl-10 pr-4 text-sm text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
         />
       </div>
 
-      {/* Köken Filtreleri (Yalnızca Kumaş Sözlüğü) */}
       {activeTab === "fabrics" && (
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           {ORIGIN_FILTERS.map((f) => {
@@ -143,7 +169,7 @@ export default function GuidePage() {
                 className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
                     ? "border-sage bg-sage text-cream"
-                    : "border-border-soft bg-surface text-ink-muted hover:border-sage/40"
+                    : "border-border-soft bg-white/95 text-ink-muted hover:border-sage/40"
                 }`}
               >
                 {f.label}
@@ -153,11 +179,10 @@ export default function GuidePage() {
         </div>
       )}
 
-      {/* Liste İçeriği */}
       {activeTab === "fabrics" ? (
         <div className="space-y-3">
           {filteredFabrics.length === 0 ? (
-            <div className="rounded-2xl border border-border-soft bg-surface p-6 text-center text-sm text-ink-muted">
+            <div className="glass-card rounded-2xl border border-white/80 p-6 text-center text-sm text-ink-muted">
               Aramanızla eşleşen bir lif bulunamadı.
             </div>
           ) : (
@@ -167,7 +192,7 @@ export default function GuidePage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.03 }}
-                className="rounded-2xl border border-border-soft bg-surface p-4 shadow-[0_1px_2px_rgba(26,26,26,0.03)]"
+                className="glass-card rounded-2xl border border-white/80 p-4 shadow-[0_1px_4px_rgba(26,26,26,0.04)]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -210,13 +235,19 @@ export default function GuidePage() {
 
                 <div className="mt-3 space-y-1.5 text-xs">
                   <p className="flex items-start gap-1.5 text-ink">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand" />
+                    <CheckCircle2
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand"
+                      strokeWidth={1.85}
+                    />
                     <span>
                       <strong className="font-semibold">İdeal kullanım:</strong> {fabric.bestFor}
                     </span>
                   </p>
                   <p className="flex items-start gap-1.5 text-ink-muted">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber" />
+                    <AlertTriangle
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber"
+                      strokeWidth={1.85}
+                    />
                     <span>
                       <strong className="font-semibold text-ink">Dikkat:</strong> {fabric.watchOut}
                     </span>
@@ -229,42 +260,48 @@ export default function GuidePage() {
       ) : (
         <div className="space-y-3">
           {filteredSymbols.length === 0 ? (
-            <div className="rounded-2xl border border-border-soft bg-surface p-6 text-center text-sm text-ink-muted">
+            <div className="glass-card rounded-2xl border border-white/80 p-6 text-center text-sm text-ink-muted">
               Aramanızla eşleşen bir yıkama sembolü bulunamadı.
             </div>
           ) : (
-            filteredSymbols.map((symbol, idx) => (
-              <motion.article
-                key={symbol.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.03 }}
-                className="rounded-2xl border border-border-soft bg-surface p-4"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl border border-border-soft bg-cream font-mono text-sm font-bold text-ink">
-                    {symbol.code}
+            filteredSymbols.map((symbol, idx) => {
+              const CareIcon = CARE_ICON_MAP[symbol.iconKey] ?? WashingMachine;
+              return (
+                <motion.article
+                  key={symbol.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.03 }}
+                  className="glass-card rounded-2xl border border-white/80 p-4 shadow-xs"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-border-soft bg-cream text-sage">
+                      <CareIcon className="h-4.5 w-4.5" strokeWidth={1.75} />
+                      <span className="font-mono text-[9.5px] font-bold text-ink">
+                        {symbol.code}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-sage">
+                        {symbol.group}
+                      </span>
+                      <h2 className="font-serif text-base font-semibold text-ink">
+                        {symbol.title}
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                        {symbol.meaning}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-sage">
-                      {symbol.group}
+                  <div className="mt-3 flex items-start gap-2 rounded-xl bg-sage-soft/65 px-3 py-2 text-xs text-sage-dark">
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" strokeWidth={1.85} />
+                    <span>
+                      <strong>Mühendis Notu:</strong> {symbol.engineerTip}
                     </span>
-                    <h2 className="font-serif text-base font-semibold text-ink">
-                      {symbol.title}
-                    </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                      {symbol.meaning}
-                    </p>
                   </div>
-                </div>
-                <div className="mt-3 flex items-start gap-2 rounded-xl bg-sage-soft/65 px-3 py-2 text-xs text-sage-dark">
-                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" />
-                  <span>
-                    <strong>Mühendis Notu:</strong> {symbol.engineerTip}
-                  </span>
-                </div>
-              </motion.article>
-            ))
+                </motion.article>
+              );
+            })
           )}
         </div>
       )}

@@ -23,8 +23,6 @@ interface AuthContextValue {
   authError: string | null;
   needsExternalBrowser: boolean;
   standaloneUrl: string;
-  sessionGeminiKey: string;
-  setSessionGeminiKey: (key: string) => void;
   signInWithGoogle: () => Promise<User | null>;
   signOutUser: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
@@ -45,7 +43,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [needsExternalBrowser, setNeedsExternalBrowser] = useState(false);
   const [standaloneUrl, setStandaloneUrl] = useState("");
-  const [sessionGeminiKey, setSessionGeminiKey] = useState("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -101,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setNeedsExternalBrowser(true);
         setAuthError(
           code === "auth/unauthorized-domain"
-            ? "Alan adı yetkilendirmesi henüz yayılıyor olabilir; 1 dakika sonra sayfayı yenileyip tekrar deneyin veya tarayıcıda açın."
+            ? "Alan adı yetkilendirmesi henüz yayılıyor olabilir; birazdan sayfayı yenileyip tekrar deneyin."
             : "Giriş penceresi engellendi veya kapatıldı. Yeni sekmede açarak Google ile giriş yapabilirsiniz."
         );
       } else {
@@ -129,8 +126,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authError,
         needsExternalBrowser,
         standaloneUrl,
-        sessionGeminiKey,
-        setSessionGeminiKey,
         signInWithGoogle,
         signOutUser,
         getIdToken,

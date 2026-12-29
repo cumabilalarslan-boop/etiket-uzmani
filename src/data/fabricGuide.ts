@@ -13,9 +13,19 @@ export interface FabricDictionaryEntry {
   watchOut: string;
 }
 
+export type CareSymbolIconKey =
+  | "wash_gentle"
+  | "wash_hand"
+  | "no_tumble_dry"
+  | "flat_dry"
+  | "iron_low"
+  | "no_bleach"
+  | "dry_clean";
+
 export interface CareSymbolEntry {
   id: string;
   group: "Yıkama" | "Kurutma" | "Ütüleme" | "Ağartıcı" | "Kuru Temizleme";
+  iconKey: CareSymbolIconKey;
   code: string;
   title: string;
   meaning: string;
@@ -146,7 +156,8 @@ export const CARE_SYMBOLS: CareSymbolEntry[] = [
   {
     id: "wash_30_gentle",
     group: "Yıkama",
-    code: "30° ━",
+    iconKey: "wash_gentle",
+    code: "30°C",
     title: "30°C Hassas / Narin Yıkama",
     meaning:
       "Altındaki tek çizgi, düşük mekanik hareket ve düşük sıkma devri (600–800 devir) gerektirir.",
@@ -155,7 +166,8 @@ export const CARE_SYMBOLS: CareSymbolEntry[] = [
   {
     id: "wash_hand",
     group: "Yıkama",
-    code: "✋",
+    iconKey: "wash_hand",
+    code: "ELDE",
     title: "Yalnızca Elde Yıkama",
     meaning:
       "Makine tamburu kumaşın liflerini bozabilir. Ilık veya soğuk suda çitilemeden, bastırarak yıkayın.",
@@ -164,7 +176,8 @@ export const CARE_SYMBOLS: CareSymbolEntry[] = [
   {
     id: "no_tumble_dry",
     group: "Kurutma",
-    code: "⊠",
+    iconKey: "no_tumble_dry",
+    code: "YOK",
     title: "Kurutma Makinesine Atılmaz",
     meaning:
       "Kare içinde çarpılı daire: Isılı tambur kurutma kumaşı çeker, tüylendirir veya elastanını bozar.",
@@ -173,7 +186,8 @@ export const CARE_SYMBOLS: CareSymbolEntry[] = [
   {
     id: "flat_dry",
     group: "Kurutma",
-    code: "⊟",
+    iconKey: "flat_dry",
+    code: "SER",
     title: "Sererek (Düz Zeminde) Kurutun",
     meaning:
       "Kare içinde yatay çizgi: Islak ağırlıkla askıda sarkmaması için havlu üzerine sererek kurutulmalıdır.",
@@ -182,7 +196,8 @@ export const CARE_SYMBOLS: CareSymbolEntry[] = [
   {
     id: "iron_low",
     group: "Ütüleme",
-    code: "● (110°C)",
+    iconKey: "iron_low",
+    code: "110°C",
     title: "Düşük Isıda Ütüleme",
     meaning:
       "Tek noktalı ütü: Buharsız veya çok düşük ısıda (max 110°C) ütüleyin.",
@@ -191,7 +206,8 @@ export const CARE_SYMBOLS: CareSymbolEntry[] = [
   {
     id: "no_bleach",
     group: "Ağartıcı",
-    code: "△✕",
+    iconKey: "no_bleach",
+    code: "YASAK",
     title: "Ağartıcı / Çamaşır Suyu Kullanılmaz",
     meaning:
       "Üzeri çarpılı üçgen: Klorlu veya oksijenli ağartıcılar lif yapısını yakar ve rengi bozar.",
@@ -200,7 +216,8 @@ export const CARE_SYMBOLS: CareSymbolEntry[] = [
   {
     id: "dry_clean_p",
     group: "Kuru Temizleme",
-    code: "℗",
+    iconKey: "dry_clean",
+    code: "P",
     title: "Profesyonel Kuru Temizleme (P)",
     meaning:
       "Daire içinde P harfi: Su yerine özel solvent ile profesyonel temizleme önerilir.",

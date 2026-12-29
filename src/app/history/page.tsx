@@ -168,28 +168,49 @@ export default function HistoryPage() {
           ))}
         </div>
       ) : !user ? (
-        <GoogleSignInCard
-          title="Tarama geçmişinizi her cihazdan görün"
-          description="Google hesabınızla giriş yaptığınızda taradığınız etiketler, favorileriniz ve ürün notlarınız güvenle hesabınızda saklanır."
-        />
+        <div className="space-y-3">
+          <div className="glass-card flex flex-col items-center rounded-[28px] border border-white/80 px-6 py-9 text-center shadow-xs">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage">
+              <Clock className="h-6 w-6" strokeWidth={1.75} />
+            </div>
+            <h2 className="mt-4 font-serif text-lg font-semibold text-ink">
+              Henüz kayıtlı bir etiketin yok
+            </h2>
+            <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-ink-muted">
+              İlk 3 etiketini üye olmadan hemen tarayabilirsin. Geçmişini ve favorilerini cihazlar
+              arasında saklamak istersen aşağıdan Google ile giriş yapabilirsin.
+            </p>
+            <Link
+              href="/"
+              className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-coral px-5 py-3 text-xs font-bold text-white shadow-xs transition hover:bg-coral-dark"
+            >
+              <ScanLine className="h-4 w-4" strokeWidth={1.9} />
+              <span>İlk Etiketini Tara</span>
+            </Link>
+          </div>
+          <GoogleSignInCard
+            title="Geçmişini Hesabında Sakla"
+            description="Google hesabınla giriş yaparak taradığın tüm etiketleri, favorilerini ve Gardırop Karneni güvenle sakla."
+          />
+        </div>
       ) : allScans.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl border border-dashed border-border-soft bg-surface px-6 py-12 text-center">
+        <div className="glass-card flex flex-col items-center rounded-[28px] border border-white/80 px-6 py-12 text-center shadow-xs">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage">
-            <Clock className="h-6 w-6" />
+            <Clock className="h-6 w-6" strokeWidth={1.75} />
           </div>
           <h2 className="mt-4 font-serif text-lg font-semibold text-ink">
             Henüz taranmış bir etiket yok
           </h2>
           <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-ink-muted">
-            İlk kıyafet etiketinizi taradığınızda kumaş puanı, lif dağılımı ve yıkama tercümesi
+            İlk kıyafet etiketini taradığında kumaş puanı, lif dağılımı ve yıkama tercümesi
             otomatik olarak burada saklanır.
           </p>
           <Link
             href="/"
-            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-sage px-5 py-3 text-xs font-semibold text-cream shadow-xs transition hover:bg-sage-dark"
+            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-coral px-5 py-3 text-xs font-bold text-white shadow-xs transition hover:bg-coral-dark"
           >
-            <ScanLine className="h-4 w-4" />
-            <span>İlk Etiketi Tara</span>
+            <ScanLine className="h-4 w-4" strokeWidth={1.9} />
+            <span>İlk Etiketini Tara</span>
           </Link>
         </div>
       ) : (

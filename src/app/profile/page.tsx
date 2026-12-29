@@ -11,7 +11,6 @@ import {
   Info,
   Check,
   LogOut,
-  KeyRound,
   Palette,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
@@ -22,15 +21,10 @@ import { WardrobeReportCard } from "@/components/profile/WardrobeReportCard";
 import { useQuota } from "@/hooks/useQuota";
 import { useScanHistory } from "@/hooks/useScanHistory";
 import { useProModal } from "@/components/monetization/ProModalContext";
+import { triggerHaptic } from "@/lib/haptics";
 
 export default function ProfilePage() {
-  const {
-    user,
-    isAuthLoading,
-    signOutUser,
-    sessionGeminiKey,
-    setSessionGeminiKey,
-  } = useAuth();
+  const { user, isAuthLoading, signOutUser } = useAuth();
   const { theme, openThemePicker } = useStudioTheme();
   const { quota, addDemoCredits } = useQuota();
   const { scans, clearAll } = useScanHistory();
@@ -38,8 +32,6 @@ export default function ProfilePage() {
 
   const [demoFlash, setDemoFlash] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [keyDraft, setKeyDraft] = useState(sessionGeminiKey);
-  const [keySavedFlash, setKeySavedFlash] = useState(false);
 
   const favoriteCount = scans.filter((s) => s.isFavorite).length;
   const maxReference = Math.max(APP_CONFIG.quota.initialFreeScans, quota.remainingCredits);
@@ -48,6 +40,7 @@ export default function ProfilePage() {
     : Math.min(100, Math.round((quota.remainingCredits / maxReference) * 100));
 
   const handleAddDemo = async () => {
+    triggerHaptic(15);
     const res = await addDemoCredits(APP_CONFIG.quota.demoBonusScans);
     if (!res) return;
     setDemoFlash(true);
@@ -55,6 +48,7 @@ export default function ProfilePage() {
   };
 
   const handleClearHistory = async () => {
+    triggerHaptic(15);
     if (!confirmClear) {
       setConfirmClear(true);
       setTimeout(() => setConfirmClear(false), 4000);
@@ -62,12 +56,6 @@ export default function ProfilePage() {
     }
     await clearAll();
     setConfirmClear(false);
-  };
-
-  const handleSaveSessionKey = () => {
-    setSessionGeminiKey(keyDraft.trim());
-    setKeySavedFlash(true);
-    setTimeout(() => setKeySavedFlash(false), 1400);
   };
 
   return (
@@ -84,7 +72,10 @@ export default function ProfilePage() {
       {/* Atölye Fon Teması Seçici Kartı */}
       <button
         type="button"
-        onClick={openThemePicker}
+        onClick={() => {
+          triggerHaptic(12);
+          openThemePicker();
+        }}
         className="glass-card flex w-full items-center justify-between gap-3 rounded-2xl border border-white/80 p-4 text-left shadow-xs transition hover:border-coral/45 active:scale-[0.99]"
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -92,7 +83,7 @@ export default function ProfilePage() {
             style={{ backgroundColor: theme.activePillBg }}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-xs"
           >
-            <Palette className="h-5 w-5" />
+            <Palette className="h-5 w-5" strokeWidth={1.75} />
           </div>
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
@@ -116,12 +107,11 @@ export default function ProfilePage() {
       ) : !user ? (
         <GoogleSignInCard
           title="Hesabınıza Giriş Yapın"
-          description="Ücretsiz 5 tarama hakkınızı kullanmak, analiz geçmişinizi ve favorilerinizi saklamak için Google hesabınızla giriş yapın."
+          description="Analiz geçmişinizi, favorilerinizi ve kişisel Gardırop Karnenizi saklamak için Google hesabınızla giriş yapın."
         />
       ) : (
         <>
-          {/* Kullanıcı Kimlik Kartı */}
-          <section className="flex items-center justify-between gap-3 rounded-2xl border border-border-soft bg-surface p-4">
+          <section className="glass-card flex items-center justify-between gap-3 rounded-2xl border border-white/80 p-4">
             <div className="flex items-center gap-3 min-w-0">
               {user.photoURL ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -149,13 +139,12 @@ export default function ProfilePage() {
               aria-label="Çıkış yap"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-border-soft bg-cream px-3 py-2 text-xs font-semibold text-ink-muted transition hover:text-ink"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.85} />
               <span>Çıkış</span>
             </button>
           </section>
 
-          {/* Hak Durumu Kartı */}
-          <section className="overflow-hidden rounded-3xl border border-border-soft bg-surface shadow-xs">
+          <section className="glass-card overflow-hidden rounded-3xl border border-white/80 shadow-xs">
             <div className="bg-sage px-5 py-5 text-cream">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-cream/85">Ücretsiz Paket</span>
@@ -181,10 +170,13 @@ export default function ProfilePage() {
             <div className="space-y-2.5 p-4">
               <button
                 type="button"
-                onClick={() => openProModal("explore")}
+                onClick={() => {
+                  triggerHaptic(15);
+                  openProModal("explore");
+                }}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-cream transition hover:bg-ink/90 active:scale-[0.99]"
               >
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="h-4 w-4" strokeWidth={1.85} />
                 <span>{APP_CONFIG.name} Pro Paketini İncele</span>
               </button>
 
@@ -195,12 +187,12 @@ export default function ProfilePage() {
               >
                 {demoFlash ? (
                   <>
-                    <Check className="h-4 w-4" />
+                    <Check className="h-4 w-4" strokeWidth={2} />
                     <span>+{APP_CONFIG.quota.demoBonusScans} Demo Hakkı Eklendi</span>
                   </>
                 ) : (
                   <>
-                    <Gift className="h-4 w-4" />
+                    <Gift className="h-4 w-4" strokeWidth={1.85} />
                     <span>Demo İçin +{APP_CONFIG.quota.demoBonusScans} Hak Ekle</span>
                   </>
                 )}
@@ -208,61 +200,28 @@ export default function ProfilePage() {
             </div>
           </section>
 
-          {/* İstatistikler */}
           <section className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-border-soft bg-surface p-4">
+            <div className="glass-card rounded-2xl border border-white/80 p-4">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sage-soft text-sage">
-                <ScanLine className="h-4 w-4" />
+                <ScanLine className="h-4 w-4" strokeWidth={1.85} />
               </div>
               <p className="mt-3 font-serif text-2xl font-semibold text-ink">{scans.length}</p>
               <p className="text-xs text-ink-muted">Kayıtlı Analiz</p>
             </div>
-            <div className="rounded-2xl border border-border-soft bg-surface p-4">
+            <div className="glass-card rounded-2xl border border-white/80 p-4">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-terracotta-soft text-terracotta">
-                <Heart className="h-4 w-4" />
+                <Heart className="h-4 w-4" strokeWidth={1.85} />
               </div>
               <p className="mt-3 font-serif text-2xl font-semibold text-ink">{favoriteCount}</p>
               <p className="text-xs text-ink-muted">Favori Kıyafet</p>
             </div>
           </section>
-
-          {/* İsteğe Bağlı Oturum API Anahtarı */}
-          <section className="space-y-2.5 rounded-2xl border border-border-soft bg-surface p-4">
-            <div className="flex items-start gap-2.5">
-              <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
-              <div>
-                <h2 className="text-xs font-semibold text-ink">
-                  Oturum API Anahtarı (İsteğe Bağlı Test)
-                </h2>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
-                  Yalnızca bu tarayıcı sekmesinde bellekte tutulur; sayfayı kapattığınızda silinir.
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <input
-                type="password"
-                value={keyDraft}
-                onChange={(e) => setKeyDraft(e.target.value)}
-                placeholder="AIza..."
-                className="flex-1 rounded-xl border border-border-soft bg-cream px-3 py-2 text-xs text-ink focus:border-sage focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleSaveSessionKey}
-                className="shrink-0 rounded-xl bg-sage px-3.5 py-2 text-xs font-semibold text-cream transition hover:bg-sage-dark"
-              >
-                {keySavedFlash ? "Kaydedildi" : "Uygula"}
-              </button>
-            </div>
-          </section>
         </>
       )}
 
-      {/* Uygulama & Gizlilik Bilgisi */}
-      <section className="space-y-3 rounded-2xl border border-border-soft bg-surface p-4">
+      <section className="glass-card space-y-3 rounded-2xl border border-white/80 p-4">
         <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sage" />
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sage" strokeWidth={1.85} />
           <div>
             <h2 className="text-sm font-semibold text-ink">Hesap Güvenliği & Hak Koruması</h2>
             <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
@@ -273,7 +232,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="border-t border-border-soft pt-3 flex items-start gap-3">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-ink-subtle" />
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-ink-subtle" strokeWidth={1.85} />
           <div className="flex-1">
             <h2 className="text-sm font-semibold text-ink">
               {APP_CONFIG.name} Hakkında
@@ -295,7 +254,7 @@ export default function ProfilePage() {
                   : "border-terracotta/30 bg-terracotta-soft/50 text-terracotta hover:bg-terracotta-soft"
               }`}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
               <span>
                 {confirmClear
                   ? "Emin misiniz? Silmek için tekrar dokunun"

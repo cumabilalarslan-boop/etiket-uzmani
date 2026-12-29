@@ -1,13 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronDown, Microscope, RotateCcw } from "lucide-react";
 import { CATEGORY_MAP } from "@/data/categories";
+import { triggerHaptic } from "@/lib/haptics";
 import type { GarmentCategoryId, LabelAnalysisResult } from "@/types/analysis";
 import { ScoreHeroCard } from "./ScoreHeroCard";
-import { FiberBarChart } from "./FiberBarChart";
+import { FiberBarChart, getFiberColor } from "./FiberBarChart";
 import { MetricsGrid } from "./MetricsGrid";
-import { EngineerNoteCard } from "./EngineerNoteCard";
 import { CareTranslatorCard } from "./CareTranslatorCard";
 import { StoryShareTrigger } from "./StoryShareCard";
 
@@ -18,9 +19,15 @@ interface AnalysisResultViewProps {
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
   onScanAnother?: () => void;
-  /** İsteğe bağlı ek alt aksiyonlar (örn. Geçmiş ekranında silme butonu) */
   extraActions?: ReactNode;
 }
+
+const METRIC_TITLES = [
+  { key: "breathability", title: "Nefes Alabilirlik" },
+  { key: "pilling_risk", title: "Tüylenme Direnci" },
+  { key: "shrinkage_risk", title: "Çekme Koruması" },
+  { key: "care_ease", title: "Bakım Kolaylığı" },
+] as const;
 
 export function AnalysisResultView({
   analysis,
@@ -31,10 +38,12 @@ export function AnalysisResultView({
   onScanAnother,
   extraActions,
 }: AnalysisResultViewProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const categoryLabel = CATEGORY_MAP[category]?.label ?? "Diğer";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
+      {/* 1. ÜST ALAN (HERO): Skor + Karar Rozeti + Tek Cümlelik Özet */}
       <ScoreHeroCard
         score={analysis.overall_score}
         verdict={analysis.verdict}
@@ -45,18 +54,127 @@ export function AnalysisResultView({
         onToggleFavorite={onToggleFavorite}
       />
 
-      <FiberBarChart fibers={analysis.fibers} />
+      {/* 2. ORTA ALAN: Kompakt Lif Çubuğu + 4 Pratik Metrik */}
+      <FiberBarChart fibers={analysis.fibers} compact />
+      <MetricsGrid metrics={analysis.metrics} showDetails={false} />
 
-      <MetricsGrid metrics={analysis.metrics} />
+      {/* 3. DETAY ALANI (AKORDEON — varsayılan kapalı) */}
+      <section className="glass-card overflow-hidden rounded-[24px] border border-white/80 shadow-[0_2px_10px_rgba(26,26,26,0.04)]">
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(12);
+            setDetailsOpen((prev) => !prev);
+          }}
+          aria-expanded={detailsOpen}
+          className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-cream/50"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-sage">
+              <Microscope className="h-4 w-4" strokeWidth={1.75} />
+            </div>
+            <div className="min-w-0">
+              <p className="font-serif text-sm font-semibold text-ink">
+                Mühendis Detayını Gör
+              </p>
+              <p className="truncate text-[11px] text-ink-muted">
+                {categoryLabel} yorumu, lif notları ve teknik açıklamalar
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={`h-4.5 w-4.5 shrink-0 text-ink-subtle transition-transform duration-200 ${
+              detailsOpen ? "rotate-180 text-sage" : ""
+            }`}
+            strokeWidth={1.9}
+          />
+        </button>
 
-      <EngineerNoteCard
-        comment={analysis.engineer_comment}
-        categoryLabel={categoryLabel}
-      />
+        <AnimatePresence initial={false}>
+          {detailsOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.24, ease: "easeInOut" }}
+              className="overflow-hidden border-t border-border-soft"
+            >
+              <div className="space-y-4 px-5 py-4">
+                {/* Tekstil Mühendisi Yorumu */}
+                {analysis.engineer_comment && (
+                  <div className="rounded-2xl bg-sage-soft/55 p-3.5">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-sage">
+                      Tekstil Mühendisi Yorumu ({categoryLabel})
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink">
+                      {analysis.engineer_comment}
+                    </p>
+                  </div>
+                )}
 
+                {/* Teknik Lif Açıklamaları */}
+                {analysis.fibers.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-ink-subtle">
+                      Lif Teknik Notları
+                    </p>
+                    <ul className="space-y-2">
+                      {analysis.fibers.map((fiber, idx) => (
+                        <li
+                          key={`${fiber.name}-${idx}`}
+                          className="rounded-xl bg-cream/85 px-3 py-2.5 text-xs"
+                        >
+                          <div className="flex items-center gap-2 font-semibold text-ink">
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: getFiberColor(fiber.type, idx) }}
+                            />
+                            <span>
+                              %{fiber.percentage} {fiber.name} ({fiber.type})
+                            </span>
+                          </div>
+                          <p className="mt-1 leading-relaxed text-ink-muted">
+                            {fiber.short_note}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Metrik Detay Açıklamaları */}
+                <div className="space-y-2">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-ink-subtle">
+                    Metrik Açıklamaları
+                  </p>
+                  <ul className="space-y-1.5">
+                    {METRIC_TITLES.map((item) => {
+                      const m = analysis.metrics[item.key];
+                      if (!m?.detail) return null;
+                      return (
+                        <li
+                          key={item.key}
+                          className="text-xs leading-relaxed text-ink-muted"
+                        >
+                          <strong className="font-semibold text-ink">
+                            {item.title}:
+                          </strong>{" "}
+                          {m.detail}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
+      {/* 4. YIKAMA & BAKIM TERCÜMANI */}
       <CareTranslatorCard instructions={analysis.care_instructions} />
 
-      {/* Viral paylaşım + yeni tarama aksiyonları */}
+      {/* 5. PAYLAŞIM & YENİ TARAMA */}
       <div className="space-y-2.5 pt-1">
         <StoryShareTrigger
           analysis={analysis}
@@ -67,10 +185,13 @@ export function AnalysisResultView({
         {onScanAnother && (
           <button
             type="button"
-            onClick={onScanAnother}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-border-soft bg-surface px-4 py-3.5 text-sm font-semibold text-ink transition hover:border-sage/40 hover:bg-sage-soft/35 active:scale-[0.99]"
+            onClick={() => {
+              triggerHaptic(15);
+              onScanAnother();
+            }}
+            className="glass-card flex w-full items-center justify-center gap-2 rounded-2xl border border-white/80 px-4 py-3.5 text-sm font-semibold text-ink transition hover:border-sage/45 active:scale-[0.99]"
           >
-            <RotateCcw className="h-4 w-4 text-sage" />
+            <RotateCcw className="h-4 w-4 text-sage" strokeWidth={1.9} />
             <span>Yeni Bir Etiket Tara</span>
           </button>
         )}

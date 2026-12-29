@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
+  BookmarkPlus,
+  Check,
   ExternalLink,
   FlaskConical,
-  KeyRound,
   Palette,
   Sparkles,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import {
   compressLabelImage,
   type CompressedImagePayload,
 } from "@/lib/imageCompressor";
+import { triggerHaptic } from "@/lib/haptics";
 import { storageService } from "@/services/storage/storageService";
 import { useAuth } from "@/components/auth/AuthContext";
 import { useStudioTheme } from "@/components/theme/ThemeContext";
@@ -36,6 +38,9 @@ import type { ScanRecord } from "@/types/storage";
 
 type ScanPhase = "idle" | "analyzing" | "result" | "edge_case";
 
+const MAX_FREE_GUEST_SCANS = 3;
+const GUEST_SCANS_STORAGE_KEY = "label_hunter_guest_scans_used_v1";
+
 function generateRecordId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
@@ -49,8 +54,6 @@ export default function ScanHomePage() {
     authError,
     needsExternalBrowser,
     standaloneUrl,
-    sessionGeminiKey,
-    setSessionGeminiKey,
     signInWithGoogle,
   } = useAuth();
   const { theme, openThemePicker } = useStudioTheme();
@@ -65,10 +68,35 @@ export default function ScanHomePage() {
   const [isCompressing, setIsCompressing] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [edgeCaseMessage, setEdgeCaseMessage] = useState<string>("");
-  const [needsSessionKey, setNeedsSessionKey] = useState(false);
-  const [draftApiKey, setDraftApiKey] = useState("");
   const [currentRecord, setCurrentRecord] = useState<ScanRecord | null>(null);
   const [isDemoPreview, setIsDemoPreview] = useState(false);
+  const [isSavedToCloud, setIsSavedToCloud] = useState(false);
+  const [guestScansUsed, setGuestScansUsed] = useState(0);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GUEST_SCANS_STORAGE_KEY);
+      const parsed = raw ? Number(raw) : 0;
+      if (!Number.isNaN(parsed) && parsed >= 0) {
+        setGuestScansUsed(parsed);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const remainingGuestScans = Math.max(0, MAX_FREE_GUEST_SCANS - guestScansUsed);
+  const effectiveHasCredits = user ? hasCredits : remainingGuestScans > 0;
+
+  const incrementGuestScanCount = () => {
+    const next = guestScansUsed + 1;
+    setGuestScansUsed(next);
+    try {
+      window.localStorage.setItem(GUEST_SCANS_STORAGE_KEY, String(next));
+    } catch {
+      // ignore
+    }
+  };
 
   const scrollToTop = () => {
     if (typeof window !== "undefined") {
@@ -78,8 +106,8 @@ export default function ScanHomePage() {
 
   const handleFileSelected = async (file: File) => {
     setLocalError(null);
-    setNeedsSessionKey(false);
     setIsDemoPreview(false);
+    setIsSavedToCloud(false);
     setIsCompressing(true);
     try {
       const compressed = await compressLabelImage(file);
@@ -96,9 +124,10 @@ export default function ScanHomePage() {
     }
   };
 
-  /** Yanında fiziksel etiket olmayan kullanıcılar için 1 dokunuşla hak düşmeden anında demo */
   const handleRunSampleDemo = (sample: SampleLabelDemo) => {
+    triggerHaptic(15);
     setIsDemoPreview(true);
+    setIsSavedToCloud(false);
     setSelectedCategory(sample.category);
     setCurrentRecord({
       id: sample.id,
@@ -114,28 +143,24 @@ export default function ScanHomePage() {
     scrollToTop();
   };
 
-  const handleAnalyze = async (overrideKey?: string) => {
+  const handleAnalyze = async () => {
     if (!preparedImage) return;
 
+    // İlk 3 tarama tamamen üyeliksiz yapılabilir; 3 sonrası Google ile giriş + 5 ücretsiz hak
     let activeUser = user;
-    if (!activeUser) {
+    if (!activeUser && remainingGuestScans <= 0) {
       activeUser = await signInWithGoogle();
-      if (!activeUser) {
-        return;
-      }
+      if (!activeUser) return;
     }
 
-    if (!hasCredits) {
+    if (activeUser && !hasCredits) {
       openProModal("quota_exhausted");
       return;
     }
 
-    const idToken = await activeUser.getIdToken();
-    const activeKey = (overrideKey ?? sessionGeminiKey).trim();
-
     setLocalError(null);
-    setNeedsSessionKey(false);
     setIsDemoPreview(false);
+    setIsSavedToCloud(false);
     setPhase("analyzing");
     scrollToTop();
 
@@ -149,10 +174,10 @@ export default function ScanHomePage() {
       const endpoint = `${APP_CONFIG.apiBaseUrl}/api/analyze-label`;
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${idToken}`,
       };
-      if (activeKey) {
-        headers["x-gemini-api-key"] = activeKey;
+      if (activeUser) {
+        const idToken = await activeUser.getIdToken();
+        headers.Authorization = `Bearer ${idToken}`;
       }
 
       const response = await fetch(endpoint, {
@@ -161,15 +186,7 @@ export default function ScanHomePage() {
         body: JSON.stringify(payload),
       });
 
-      const json = (await response.json()) as AnalyzeLabelResponse & {
-        needsApiKey?: boolean;
-      };
-
-      if (json.needsApiKey) {
-        setNeedsSessionKey(true);
-        setPhase("idle");
-        return;
-      }
+      const json = (await response.json()) as AnalyzeLabelResponse;
 
       if (!response.ok || !json.success || !json.data) {
         setEdgeCaseMessage(
@@ -182,6 +199,7 @@ export default function ScanHomePage() {
 
       const analysis = json.data;
 
+      // Bulanık veya etiketsiz fotoğraf -> Hak KESİNLİKLE düşülmez
       if (!analysis.is_valid_label) {
         setEdgeCaseMessage(
           analysis.error_message ||
@@ -193,7 +211,7 @@ export default function ScanHomePage() {
 
       const newRecord: ScanRecord = {
         id: generateRecordId(),
-        ownerId: activeUser.uid,
+        ownerId: activeUser?.uid ?? "",
         createdAt: new Date().toISOString(),
         category: selectedCategory,
         thumbnailDataUrl: preparedImage.thumbnailDataUrl,
@@ -201,9 +219,14 @@ export default function ScanHomePage() {
         isFavorite: false,
       };
 
-      await storageService.saveScan(newRecord);
-      if (json.shouldDeductCredit) {
-        await consumeCredit();
+      if (activeUser) {
+        await storageService.saveScan(newRecord);
+        setIsSavedToCloud(true);
+        if (json.shouldDeductCredit) {
+          await consumeCredit();
+        }
+      } else if (json.shouldDeductCredit) {
+        incrementGuestScanCount();
       }
 
       setCurrentRecord(newRecord);
@@ -217,8 +240,27 @@ export default function ScanHomePage() {
     }
   };
 
+  /** Misafir olarak taranan sonucu tek tıkla Google girişiyle geçmişe kaydet */
+  const handleSaveGuestResult = async () => {
+    if (!currentRecord || isDemoPreview || isSavedToCloud) return;
+    triggerHaptic(15);
+    const signedUser = user ?? (await signInWithGoogle());
+    if (!signedUser) return;
+    const saved = await storageService.saveScan({
+      ...currentRecord,
+      ownerId: signedUser.uid,
+    });
+    setCurrentRecord(saved);
+    setIsSavedToCloud(true);
+  };
+
   const handleToggleFavorite = async () => {
     if (!currentRecord || isDemoPreview) return;
+    triggerHaptic(12);
+    if (!isSavedToCloud) {
+      await handleSaveGuestResult();
+      return;
+    }
     const updated = await storageService.toggleFavorite(currentRecord.id);
     if (updated) {
       setCurrentRecord(updated);
@@ -230,8 +272,8 @@ export default function ScanHomePage() {
     setCurrentRecord(null);
     setEdgeCaseMessage("");
     setLocalError(null);
-    setNeedsSessionKey(false);
     setIsDemoPreview(false);
+    setIsSavedToCloud(false);
     setPhase("idle");
     scrollToTop();
   };
@@ -278,13 +320,34 @@ export default function ScanHomePage() {
           className="space-y-3"
         >
           {isDemoPreview && (
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-amber/35 bg-amber-soft/95 px-3.5 py-2.5 text-xs font-semibold text-amber">
-              <div className="flex items-center gap-2 min-w-0">
-                <FlaskConical className="h-4 w-4 shrink-0" />
-                <span className="truncate">
-                  Örnek Demo Analizi · Tarama hakkınızdan düşülmedi
-                </span>
-              </div>
+            <div className="flex items-center gap-2 rounded-2xl border border-amber/35 bg-amber-soft/95 px-3.5 py-2.5 text-xs font-semibold text-amber">
+              <FlaskConical className="h-4 w-4 shrink-0" strokeWidth={1.85} />
+              <span className="truncate">
+                Örnek Demo Analizi · Tarama hakkınızdan düşülmedi
+              </span>
+            </div>
+          )}
+
+          {!isDemoPreview && !isSavedToCloud && (
+            <button
+              type="button"
+              onClick={() => void handleSaveGuestResult()}
+              className="glass-card flex w-full items-center justify-between gap-2 rounded-2xl border border-sage/30 px-4 py-3 text-left text-xs font-semibold text-ink transition hover:border-sage active:scale-[0.99]"
+            >
+              <span className="flex items-center gap-2">
+                <BookmarkPlus className="h-4 w-4 text-sage" strokeWidth={1.85} />
+                <span>Bu analizi Geçmişime kaydet</span>
+              </span>
+              <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[10.5px] font-bold text-sage">
+                Google ile Kaydet
+              </span>
+            </button>
+          )}
+
+          {!isDemoPreview && isSavedToCloud && !user && (
+            <div className="flex items-center gap-2 rounded-2xl bg-emerald-soft px-3.5 py-2 text-xs font-semibold text-emerald-brand">
+              <Check className="h-4 w-4" strokeWidth={2} />
+              <span>Geçmişine kaydedildi</span>
             </div>
           )}
 
@@ -316,7 +379,7 @@ export default function ScanHomePage() {
               <div className="relative space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
-                    <Sparkles className="h-3 w-3" />
+                    <Sparkles className="h-3 w-3" strokeWidth={1.9} />
                     <span>
                       {theme.id === "newyear"
                         ? "Yılbaşı Özel · Label Hunter"
@@ -325,10 +388,13 @@ export default function ScanHomePage() {
                   </span>
                   <button
                     type="button"
-                    onClick={openThemePicker}
+                    onClick={() => {
+                      triggerHaptic(12);
+                      openThemePicker();
+                    }}
                     className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-white/25"
                   >
-                    <Palette className="h-3 w-3" />
+                    <Palette className="h-3 w-3" strokeWidth={1.85} />
                     <span>{theme.label}</span>
                   </button>
                 </div>
@@ -339,8 +405,9 @@ export default function ScanHomePage() {
                     : "Etiketi okut, kumaşın gerçek kalitesini yakala."}
                 </h1>
                 <p className="text-xs leading-relaxed text-cream/85">
-                  Aynı kumaş bir yağmurlukta harikayken yazlık bir tişörtte terletebilir — önce
-                  kategorini seç, gerisini tekstil mühendisine bırak.
+                  {!user && remainingGuestScans > 0
+                    ? `Üye olmadan ${remainingGuestScans} ücretsiz tarama hakkın hazır — kategorini seç ve etiketi çek.`
+                    : "Önce kategorini seç, etiketi çek — kumaşın gerçek kalitesini 3 saniyede gör."}
                 </p>
               </div>
             </section>
@@ -348,7 +415,10 @@ export default function ScanHomePage() {
 
           <CategorySelector
             value={selectedCategory}
-            onChange={setSelectedCategory}
+            onChange={(cat) => {
+              triggerHaptic(10);
+              setSelectedCategory(cat);
+            }}
             compact={Boolean(preparedImage)}
           />
 
@@ -365,7 +435,7 @@ export default function ScanHomePage() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 font-semibold text-sage underline underline-offset-4"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.85} />
                   <span>Open in Browser to Sign In</span>
                 </a>
               )}
@@ -377,67 +447,28 @@ export default function ScanHomePage() {
               role="alert"
               className="flex items-start gap-2.5 rounded-2xl border border-terracotta/30 bg-terracotta-soft px-3.5 py-3 text-xs font-medium text-terracotta"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.85} />
               <span>{localError}</span>
-            </div>
-          )}
-
-          {needsSessionKey && (
-            <div
-              role="alert"
-              className="glass-card space-y-3 rounded-2xl border border-sage/35 p-4 shadow-xs"
-            >
-              <div className="flex items-start gap-2.5">
-                <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
-                <div>
-                  <h2 className="text-xs font-semibold text-ink">
-                    Bu Oturum İçin Gemini API Anahtarı Girin
-                  </h2>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
-                    Anahtarınız yalnızca bu tarayıcı oturumu boyunca bellekte tutulur.
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="password"
-                  value={draftApiKey}
-                  onChange={(e) => setDraftApiKey(e.target.value)}
-                  placeholder="AIza..."
-                  className="flex-1 rounded-xl border border-border-soft bg-cream px-3 py-2 text-xs text-ink focus:border-sage focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const trimmed = draftApiKey.trim();
-                    if (!trimmed) return;
-                    setSessionGeminiKey(trimmed);
-                    void handleAnalyze(trimmed);
-                  }}
-                  className="shrink-0 rounded-xl bg-coral px-3.5 py-2 text-xs font-bold text-white transition hover:bg-coral-dark"
-                >
-                  Analiz Et
-                </button>
-              </div>
             </div>
           )}
 
           <CameraCapture
             preparedImage={preparedImage}
             isCompressing={isCompressing}
-            hasCredits={hasCredits}
+            hasCredits={effectiveHasCredits}
             onFileSelected={handleFileSelected}
             onAnalyze={() => void handleAnalyze()}
             onResetImage={() => setPreparedImage(null)}
-            onNeedCredits={() => openProModal("quota_exhausted")}
+            onNeedCredits={() =>
+              user ? openProModal("quota_exhausted") : void signInWithGoogle()
+            }
           />
 
-          {/* Örnek Etiketle Hemen Dene — Aha! anı için 1 dokunuşlu demo */}
           {!preparedImage && (
             <section className="glass-card space-y-2.5 rounded-[24px] border border-white/80 p-4 shadow-xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <FlaskConical className="h-3.5 w-3.5 text-coral" />
+                  <FlaskConical className="h-3.5 w-3.5 text-coral" strokeWidth={1.85} />
                   <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink">
                     Yanında Etiket Yok mu? Hemen Dene
                   </h2>
