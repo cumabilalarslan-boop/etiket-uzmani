@@ -7,8 +7,10 @@ rules_version = '2';
 //            createdAt: string (required, immutable, ISO-8601, 10..64),
 //            category: string (required, immutable, enum of 8 garment categories),
 //            customTitle: string (optional, mutable, <= 80),
-//            thumbnailDataUrl: string (required, immutable, data:image/*, <= 200000),
-//            analysis: map (required, immutable, validated structure with size bounds),
+//            priceTl: number (optional, immutable, 0..10000000),
+//            sourceUrl: string (optional, immutable, http/https, <= 500),
+//            thumbnailDataUrl: string (required, immutable, data:image/* or empty, <= 200000),
+//            analysis: map (required, immutable, validated structure with optional machine_setting, price_evaluation, source_product_title),
 //            isFavorite: bool (required, mutable).
 // 2. Collection quotas (ID: userId == request.auth.uid) ->
 //    fields: ownerId: string (required, immutable, == userId),
@@ -70,6 +72,33 @@ service cloud.firestore {
         && metric.detail.size() <= 400;
     }
 
+    function isValidMachineSetting(ms) {
+      return ms is map
+        && ms.keys().hasAll(['program', 'temperature', 'spin', 'drying'])
+        && ms.keys().hasOnly(['program', 'temperature', 'spin', 'drying'])
+        && ms.program is string
+        && ms.program.size() <= 50
+        && ms.temperature is string
+        && ms.temperature.size() <= 30
+        && ms.spin is string
+        && ms.spin.size() <= 30
+        && ms.drying is string
+        && ms.drying.size() <= 50;
+    }
+
+    function isValidPriceEvaluation(pe) {
+      return pe is map
+        && pe.keys().hasAll(['price_tl', 'verdict', 'summary'])
+        && pe.keys().hasOnly(['price_tl', 'verdict', 'summary'])
+        && pe.price_tl is number
+        && pe.price_tl >= 0
+        && pe.price_tl <= 10000000
+        && pe.verdict is string
+        && pe.verdict in ['Fırsat', 'Makul', 'Pahalı']
+        && pe.summary is string
+        && pe.summary.size() <= 350;
+    }
+
     function isValidAnalysis(analysis) {
       return analysis is map
         && analysis.keys().hasAll([
@@ -96,7 +125,10 @@ service cloud.firestore {
           'metrics',
           'engineer_comment',
           'care_instructions',
-          'story_summary'
+          'story_summary',
+          'machine_setting',
+          'price_evaluation',
+          'source_product_title'
         ])
         && analysis.is_valid_label == true
         && (analysis.error_message == null || (analysis.error_message is string && analysis.error_message.size() <= 300))
@@ -123,7 +155,10 @@ service cloud.firestore {
         && analysis.care_instructions is list
         && analysis.care_instructions.size() <= 20
         && analysis.story_summary is string
-        && analysis.story_summary.size() <= 400;
+        && analysis.story_summary.size() <= 400
+        && (!('machine_setting' in analysis) || analysis.machine_setting == null || isValidMachineSetting(analysis.machine_setting))
+        && (!('price_evaluation' in analysis) || analysis.price_evaluation == null || isValidPriceEvaluation(analysis.price_evaluation))
+        && (!('source_product_title' in analysis) || analysis.source_product_title == null || (analysis.source_product_title is string && analysis.source_product_title.size() <= 120));
     }
 
     function isValidScan(data) {
@@ -142,6 +177,8 @@ service cloud.firestore {
           'createdAt',
           'category',
           'customTitle',
+          'priceTl',
+          'sourceUrl',
           'thumbnailDataUrl',
           'analysis',
           'isFavorite'
@@ -157,6 +194,8 @@ service cloud.firestore {
         && data.createdAt.size() <= 64
         && isValidCategory(data.category)
         && (!('customTitle' in data) || (data.customTitle is string && data.customTitle.size() <= 80))
+        && (!('priceTl' in data) || (data.priceTl is number && data.priceTl >= 0 && data.priceTl <= 10000000))
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 500 && data.sourceUrl.matches('^https?://.*$')))
         && data.thumbnailDataUrl is string
         && data.thumbnailDataUrl.size() <= 200000
         && (data.thumbnailDataUrl == '' || data.thumbnailDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
@@ -207,7 +246,7 @@ service cloud.firestore {
 
       allow update: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid
-        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt', 'category', 'thumbnailDataUrl', 'analysis'])
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt', 'category', 'thumbnailDataUrl', 'analysis', 'priceTl', 'sourceUrl'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isFavorite', 'customTitle'])
         && isValidScan(request.resource.data);
 

@@ -7,6 +7,10 @@ export interface ScanRecord {
   category: GarmentCategoryId;
   /** Kullanıcının opsiyonel olarak düzenleyebileceği ürün/marka notu */
   customTitle?: string;
+  /** Kullanıcının girdiği veya linkten çekilen opsiyonel fiyat (TL) */
+  priceTl?: number;
+  /** Online ürün linkinden analiz edildiyse kaynak URL */
+  sourceUrl?: string;
   /** Sıkıştırılmış önizleme görseli (data URL) */
   thumbnailDataUrl: string;
   /** Başarılı analiz sonucu */

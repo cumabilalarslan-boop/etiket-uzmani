@@ -2,7 +2,7 @@
   "entities": {
     "ScanRecord": {
       "title": "Etiket Analiz Kaydı",
-      "description": "Kullanıcının taradığı kıyafet etiketi analizi, önizlemesi ve favori durumu",
+      "description": "Kullanıcının taradığı kıyafet etiketi veya ürün linki analizi, fiyatı, önizlemesi ve favori durumu",
       "type": "object",
       "properties": {
         "id": {
@@ -30,6 +30,15 @@
           "description": "Kullanıcının eklediği isteğe bağlı ürün notu",
           "maxLength": 80
         },
+        "priceTl": {
+          "type": "number",
+          "description": "Opsiyonel ürün fiyatı (TL, 0..10000000)"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Online ürün linkinden analiz edildiyse kaynak URL (http/https)",
+          "maxLength": 500
+        },
         "thumbnailDataUrl": {
           "type": "string",
           "description": "Sıkıştırılmış etiket önizleme görseli (data URL)",
@@ -37,7 +46,7 @@
         },
         "analysis": {
           "type": "object",
-          "description": "Tekstil Mühendisi yapılandırılmış analiz sonucu"
+          "description": "Tekstil Mühendisi yapılandırılmış analiz sonucu (opsiyonel machine_setting, price_evaluation ve source_product_title dahil)"
         },
         "isFavorite": {
           "type": "boolean",
@@ -99,7 +108,7 @@
   "firestore": {
     "/scans/{scanId}": {
       "schema": "ScanRecord",
-      "description": "Kullanıcıya ait taranmış kıyafet etiketi analiz kayıtları"
+      "description": "Kullanıcıya ait taranmış kıyafet etiketi ve online ürün analiz kayıtları"
     },
     "/quotas/{userId}": {
       "schema": "UserQuota",

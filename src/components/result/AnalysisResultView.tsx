@@ -2,11 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Microscope, RotateCcw } from "lucide-react";
+import { ChevronDown, ExternalLink, Globe, Microscope, RotateCcw } from "lucide-react";
 import { CATEGORY_MAP } from "@/data/categories";
 import { triggerHaptic } from "@/lib/haptics";
 import type { GarmentCategoryId, LabelAnalysisResult } from "@/types/analysis";
 import { ScoreHeroCard } from "./ScoreHeroCard";
+import { PriceValueCard } from "./PriceValueCard";
 import { FiberBarChart, getFiberColor } from "./FiberBarChart";
 import { MetricsGrid } from "./MetricsGrid";
 import { CareTranslatorCard } from "./CareTranslatorCard";
@@ -16,6 +17,7 @@ interface AnalysisResultViewProps {
   analysis: LabelAnalysisResult;
   category: GarmentCategoryId;
   customTitle?: string;
+  sourceUrl?: string;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
   onScanAnother?: () => void;
@@ -33,6 +35,7 @@ export function AnalysisResultView({
   analysis,
   category,
   customTitle,
+  sourceUrl,
   isFavorite = false,
   onToggleFavorite,
   onScanAnother,
@@ -43,6 +46,24 @@ export function AnalysisResultView({
 
   return (
     <div className="space-y-3.5">
+      {/* Online ürün linkinden analiz edildiyse kaynak şeridi */}
+      {sourceUrl && (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="glass-card flex items-center justify-between gap-2 rounded-2xl border border-white/80 px-3.5 py-2.5 text-xs font-medium text-ink transition hover:border-sage/45"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <Globe className="h-3.5 w-3.5 shrink-0 text-denim" strokeWidth={1.85} />
+            <span className="truncate">
+              {analysis.source_product_title || customTitle || sourceUrl}
+            </span>
+          </span>
+          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-subtle" strokeWidth={1.85} />
+        </a>
+      )}
+
       {/* 1. ÜST ALAN (HERO): Skor + Karar Rozeti + Tek Cümlelik Özet */}
       <ScoreHeroCard
         score={analysis.overall_score}
@@ -53,6 +74,9 @@ export function AnalysisResultView({
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
       />
+
+      {/* 1b. FİYAT / KALİTE DEDEKTÖRÜ (Fiyat girildiyse veya linkten okunduysa) */}
+      <PriceValueCard evaluation={analysis.price_evaluation} />
 
       {/* 2. ORTA ALAN: Kompakt Lif Çubuğu + 4 Pratik Metrik */}
       <FiberBarChart fibers={analysis.fibers} compact />
@@ -69,7 +93,7 @@ export function AnalysisResultView({
           aria-expanded={detailsOpen}
           className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-cream/50"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-sage">
               <Microscope className="h-4 w-4" strokeWidth={1.75} />
             </div>
@@ -171,8 +195,11 @@ export function AnalysisResultView({
         </AnimatePresence>
       </section>
 
-      {/* 4. YIKAMA & BAKIM TERCÜMANI */}
-      <CareTranslatorCard instructions={analysis.care_instructions} />
+      {/* 4. AKILLI MAKİNE AYARI & YIKAMA TERCÜMANI */}
+      <CareTranslatorCard
+        instructions={analysis.care_instructions}
+        machineSetting={analysis.machine_setting}
+      />
 
       {/* 5. PAYLAŞIM & YENİ TARAMA */}
       <div className="space-y-2.5 pt-1">
@@ -192,7 +219,7 @@ export function AnalysisResultView({
             className="glass-card flex w-full items-center justify-center gap-2 rounded-2xl border border-white/80 px-4 py-3.5 text-sm font-semibold text-ink transition hover:border-sage/45 active:scale-[0.99]"
           >
             <RotateCcw className="h-4 w-4 text-sage" strokeWidth={1.9} />
-            <span>Yeni Bir Etiket Tara</span>
+            <span>Yeni Bir Ürün Analiz Et</span>
           </button>
         )}
 

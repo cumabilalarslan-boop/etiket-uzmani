@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
+import { VALID_SENSITIVITY_IDS } from "@/data/sensitivities";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 import { analyzeGarmentLabel, MissingGeminiKeyError } from "@/lib/gemini";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -19,6 +20,8 @@ const RequestBodySchema = z.object({
   imageBase64: z.string().min(100, "Geçerli bir görsel verisi gönderilmedi."),
   mimeType: z.enum(APP_CONFIG.image.acceptedMimeTypes),
   category: z.enum(VALID_CATEGORY_IDS),
+  priceTl: z.number().finite().positive().max(10_000_000).optional(),
+  sensitivities: z.array(z.enum(VALID_SENSITIVITY_IDS)).max(4).optional(),
 });
 
 function getClientIp(request: NextRequest): string {
@@ -108,7 +111,7 @@ export async function POST(
     );
   }
 
-  const { imageBase64, mimeType, category } = parsed.data;
+  const { imageBase64, mimeType, category, priceTl, sensitivities } = parsed.data;
   const pureBase64 = imageBase64.includes(",")
     ? (imageBase64.split(",")[1] ?? "")
     : imageBase64;
@@ -126,12 +129,14 @@ export async function POST(
     );
   }
 
-  // 6. Sunucu tarafı Gemini çağrısı (yalnızca sunucu ortam değişkeni / Secret Manager üzerinden)
+  // 6. Sunucu tarafı Gemini çağrısı
   try {
     const analysis = await analyzeGarmentLabel({
       imageBase64: pureBase64,
       mimeType,
       category,
+      priceTl,
+      sensitivities,
     });
 
     return NextResponse.json(

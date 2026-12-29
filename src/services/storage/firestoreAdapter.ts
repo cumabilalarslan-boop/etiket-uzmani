@@ -97,17 +97,54 @@ export class FirestoreStorageAdapter implements IStorageService {
   async saveScan(record: ScanRecord): Promise<ScanRecord> {
     const uid = requireCurrentUid();
     const path = `scans/${record.id}`;
+    const cleanAnalysis: Record<string, unknown> = {
+      is_valid_label: record.analysis.is_valid_label,
+      error_message: record.analysis.error_message ?? null,
+      detected_language: record.analysis.detected_language,
+      overall_score: record.analysis.overall_score,
+      verdict: record.analysis.verdict,
+      headline: record.analysis.headline,
+      fibers: record.analysis.fibers,
+      metrics: record.analysis.metrics,
+      engineer_comment: record.analysis.engineer_comment,
+      care_instructions: record.analysis.care_instructions,
+      story_summary: record.analysis.story_summary,
+    };
+    if (record.analysis.machine_setting) {
+      cleanAnalysis.machine_setting = record.analysis.machine_setting;
+    }
+    if (record.analysis.price_evaluation) {
+      cleanAnalysis.price_evaluation = record.analysis.price_evaluation;
+    }
+    if (record.analysis.source_product_title) {
+      cleanAnalysis.source_product_title = record.analysis.source_product_title.slice(0, 120);
+    }
+
     const payload: Record<string, unknown> = {
       id: record.id,
       ownerId: uid,
       createdAt: record.createdAt,
       category: record.category,
       thumbnailDataUrl: record.thumbnailDataUrl,
-      analysis: record.analysis,
+      analysis: cleanAnalysis,
       isFavorite: Boolean(record.isFavorite),
     };
     if (record.customTitle && record.customTitle.trim().length > 0) {
       payload.customTitle = record.customTitle.trim().slice(0, 80);
+    }
+    if (
+      typeof record.priceTl === "number" &&
+      Number.isFinite(record.priceTl) &&
+      record.priceTl > 0 &&
+      record.priceTl <= 10_000_000
+    ) {
+      payload.priceTl = Math.round(record.priceTl);
+    }
+    if (record.sourceUrl && /^https?:\/\//i.test(record.sourceUrl.trim())) {
+      payload.sourceUrl = record.sourceUrl
+        .trim()
+        .replace(/^https?:\/\//i, (m) => m.toLowerCase())
+        .slice(0, 500);
     }
 
     try {
@@ -116,6 +153,8 @@ export class FirestoreStorageAdapter implements IStorageService {
         ...record,
         ownerId: uid,
         customTitle: payload.customTitle as string | undefined,
+        priceTl: payload.priceTl as number | undefined,
+        sourceUrl: payload.sourceUrl as string | undefined,
       };
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, path);

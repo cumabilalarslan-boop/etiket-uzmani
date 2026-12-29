@@ -16,7 +16,22 @@ export interface GarmentCategory {
   aiContextHint: string;
 }
 
+export type UserSensitivityId =
+  | "sensitive_skin"
+  | "sweat_prone"
+  | "no_iron"
+  | "baby_kids";
+
+export interface UserSensitivityOption {
+  id: UserSensitivityId;
+  label: string;
+  shortHint: string;
+  aiPromptHint: string;
+}
+
 export type VerdictLabel = "Alınabilir" | "Dikkatli Ol" | "Uzak Dur";
+
+export type PriceVerdict = "Fırsat" | "Makul" | "Pahalı";
 
 export type FiberTypeTR = "Doğal" | "Yarı Sentetik" | "Sentetik";
 
@@ -54,6 +69,26 @@ export interface LabelAnalysisMetrics {
   care_ease: ConsumerMetric;
 }
 
+export interface MachineSetting {
+  /** Örn: "Hassas / Sentetik", "Pamuklu", "Yünlü", "Elde Yıkama" */
+  program: string;
+  /** Örn: "30°C", "40°C", "Soğuk" */
+  temperature: string;
+  /** Örn: "600 Devir", "800 Devir", "Sıkma Yok" */
+  spin: string;
+  /** Örn: "Sererek Kurut", "Makineye Atma", "Düşük Isı Kurutma" */
+  drying: string;
+}
+
+export interface PriceEvaluation {
+  /** Değerlendirilen ürün fiyatı (TL) */
+  price_tl: number;
+  /** Fiyat / Kalite kararı */
+  verdict: PriceVerdict;
+  /** Fiyatı hak edip etmediğine dair kısa uzman yorumu */
+  summary: string;
+}
+
 /**
  * Gemini API Structured Output sözleşmesiyle birebir uyumlu analiz sonucu.
  */
@@ -69,12 +104,20 @@ export interface LabelAnalysisResult {
   engineer_comment: string;
   care_instructions: string[];
   story_summary: string;
+  /** Faz B: Akıllı çamaşır makinesi ayarı */
+  machine_setting?: MachineSetting | null;
+  /** Faz B: Fiyat girildiyse F/P değerlendirmesi */
+  price_evaluation?: PriceEvaluation | null;
+  /** Faz B: Online ürün linkinden analiz edildiyse ürün başlığı */
+  source_product_title?: string | null;
 }
 
 export interface AnalyzeLabelRequest {
   imageBase64: string;
   mimeType: string;
   category: GarmentCategoryId;
+  priceTl?: number;
+  sensitivities?: UserSensitivityId[];
 }
 
 export interface AnalyzeLabelResponse {
@@ -82,5 +125,24 @@ export interface AnalyzeLabelResponse {
   data?: LabelAnalysisResult;
   error?: string;
   /** Yalnızca geçerli bir etiket analiz edildiğinde true döner */
+  shouldDeductCredit: boolean;
+}
+
+export interface AnalyzeUrlRequest {
+  url?: string;
+  pastedText?: string;
+  category: GarmentCategoryId;
+  priceTl?: number;
+  sensitivities?: UserSensitivityId[];
+}
+
+export interface AnalyzeUrlResponse {
+  success: boolean;
+  data?: LabelAnalysisResult;
+  extractedTitle?: string;
+  extractedPriceTl?: number;
+  /** Mağaza sayfası otomatik okumaya kapalıysa kullanıcıyı metin yapıştırmaya yönlendirir */
+  requiresManualPaste?: boolean;
+  error?: string;
   shouldDeductCredit: boolean;
 }

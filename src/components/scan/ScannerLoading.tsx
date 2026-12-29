@@ -2,25 +2,37 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ScanLine, Sparkles } from "lucide-react";
+import { Globe, ScanLine, Sparkles } from "lucide-react";
 import { TEXTILE_LOADING_TIPS } from "@/data/textileTips";
 
 interface ScannerLoadingProps {
-  previewDataUrl: string;
+  previewDataUrl?: string | null;
   categoryLabel: string;
+  mode?: "photo" | "link";
 }
 
-const SCAN_STAGES = [
+const PHOTO_SCAN_STAGES = [
   "Etiket metni ve semboller okunuyor...",
-  "Lif karışımı ve kategori uyumu hesaplanıyor...",
+  "Lif karışımı, fiyat ve hassasiyetler hesaplanıyor...",
   "Sonuç kartı hazırlanıyor...",
 ];
 
-export function ScannerLoading({ previewDataUrl, categoryLabel }: ScannerLoadingProps) {
+const LINK_SCAN_STAGES = [
+  "Ürün sayfası ve kumaş içeriği okunuyor...",
+  "Lif dağılımı ve kategori uyumu hesaplanıyor...",
+  "Tekstil Mühendisi raporu hazırlanıyor...",
+];
+
+export function ScannerLoading({
+  previewDataUrl,
+  categoryLabel,
+  mode = "photo",
+}: ScannerLoadingProps) {
   const [tipIndex, setTipIndex] = useState(() =>
     Math.floor(Math.random() * TEXTILE_LOADING_TIPS.length)
   );
   const [stageIndex, setStageIndex] = useState(0);
+  const stages = mode === "link" ? LINK_SCAN_STAGES : PHOTO_SCAN_STAGES;
 
   useEffect(() => {
     const tipTimer = setInterval(() => {
@@ -28,14 +40,14 @@ export function ScannerLoading({ previewDataUrl, categoryLabel }: ScannerLoading
     }, 3400);
 
     const stageTimer = setInterval(() => {
-      setStageIndex((prev) => (prev + 1 < SCAN_STAGES.length ? prev + 1 : prev));
+      setStageIndex((prev) => (prev + 1 < stages.length ? prev + 1 : prev));
     }, 1400);
 
     return () => {
       clearInterval(tipTimer);
       clearInterval(stageTimer);
     };
-  }, []);
+  }, [stages.length]);
 
   return (
     <motion.section
@@ -47,13 +59,17 @@ export function ScannerLoading({ previewDataUrl, categoryLabel }: ScannerLoading
     >
       {/* Kompakt Canlı Tarama Bandı */}
       <div className="glass-card flex items-center gap-3.5 overflow-hidden rounded-[22px] border border-white/80 p-3 shadow-xs">
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-ink">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={previewDataUrl}
-            alt="Analiz edilen etiket"
-            className="h-full w-full object-cover opacity-80"
-          />
+        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-ink">
+          {previewDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={previewDataUrl}
+              alt="Analiz edilen etiket"
+              className="h-full w-full object-cover opacity-80"
+            />
+          ) : (
+            <Globe className="h-6 w-6 text-cream/85" strokeWidth={1.75} />
+          )}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="animate-scan-beam h-full w-full">
               <div className="h-[2px] w-full bg-emerald-300 shadow-[0_0_10px_2px_rgba(110,231,183,0.85)]" />
@@ -67,7 +83,7 @@ export function ScannerLoading({ previewDataUrl, categoryLabel }: ScannerLoading
             <span>{categoryLabel} · Analiz Ediliyor</span>
           </div>
           <p className="mt-0.5 truncate text-xs font-semibold text-ink">
-            {SCAN_STAGES[stageIndex]}
+            {stages[stageIndex]}
           </p>
         </div>
       </div>

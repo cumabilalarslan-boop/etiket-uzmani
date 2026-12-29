@@ -143,6 +143,7 @@ export function HistoryDetailView({
         analysis={record.analysis}
         category={record.category}
         customTitle={record.customTitle}
+        sourceUrl={record.sourceUrl}
         isFavorite={record.isFavorite}
         onToggleFavorite={() => void onToggleFavorite(record.id)}
         extraActions={

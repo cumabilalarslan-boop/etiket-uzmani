@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   BookmarkPlus,
+  Camera,
   Check,
+  ChevronRight,
   ExternalLink,
   FlaskConical,
+  Link2,
   Palette,
+  Scale,
   Sparkles,
+  Tag,
+  X,
 } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
@@ -26,17 +33,25 @@ import { useQuota } from "@/hooks/useQuota";
 import { useProModal } from "@/components/monetization/ProModalContext";
 import { CategorySelector } from "@/components/scan/CategorySelector";
 import { CameraCapture } from "@/components/scan/CameraCapture";
+import { LinkAnalyzerCard } from "@/components/scan/LinkAnalyzerCard";
+import {
+  SensitivityChips,
+  useSensitivities,
+} from "@/components/scan/SensitivityChips";
 import { ScannerLoading } from "@/components/scan/ScannerLoading";
 import { EdgeCaseAlert } from "@/components/scan/EdgeCaseAlert";
 import { AnalysisResultView } from "@/components/result/AnalysisResultView";
 import type {
   AnalyzeLabelRequest,
   AnalyzeLabelResponse,
+  AnalyzeUrlRequest,
+  AnalyzeUrlResponse,
   GarmentCategoryId,
 } from "@/types/analysis";
 import type { ScanRecord } from "@/types/storage";
 
 type ScanPhase = "idle" | "analyzing" | "result" | "edge_case";
+type InputMode = "photo" | "link";
 
 const MAX_FREE_GUEST_SCANS = 3;
 const GUEST_SCANS_STORAGE_KEY = "label_hunter_guest_scans_used_v1";
@@ -46,6 +61,14 @@ function generateRecordId(): string {
     return crypto.randomUUID();
   }
   return `scan_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function parseOptionalPrice(raw: string): number | undefined {
+  const cleaned = raw.replace(/[^\d]/g, "");
+  if (!cleaned) return undefined;
+  const num = Number(cleaned);
+  if (!Number.isFinite(num) || num <= 0 || num > 10_000_000) return undefined;
+  return Math.round(num);
 }
 
 export default function ScanHomePage() {
@@ -59,10 +82,19 @@ export default function ScanHomePage() {
   const { theme, openThemePicker } = useStudioTheme();
   const { hasCredits, consumeCredit } = useQuota();
   const { openProModal } = useProModal();
+  const { selected: sensitivities, toggleSensitivity } = useSensitivities();
 
+  const [inputMode, setInputMode] = useState<InputMode>("photo");
   const [selectedCategory, setSelectedCategory] =
     useState<GarmentCategoryId>("tshirt_shirt");
+  const [priceInput, setPriceInput] = useState("");
+  const [productUrl, setProductUrl] = useState("");
+  const [pastedFabricText, setPastedFabricText] = useState("");
+  const [showManualPaste, setShowManualPaste] = useState(false);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+
   const [phase, setPhase] = useState<ScanPhase>("idle");
+  const [analyzingMode, setAnalyzingMode] = useState<InputMode>("photo");
   const [preparedImage, setPreparedImage] =
     useState<CompressedImagePayload | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
@@ -135,6 +167,7 @@ export default function ScanHomePage() {
       createdAt: new Date().toISOString(),
       category: sample.category,
       customTitle: sample.title,
+      priceTl: sample.analysis.price_evaluation?.price_tl,
       thumbnailDataUrl: "",
       analysis: sample.analysis,
       isFavorite: false,
@@ -143,31 +176,40 @@ export default function ScanHomePage() {
     scrollToTop();
   };
 
-  const handleAnalyze = async () => {
-    if (!preparedImage) return;
-
-    // İlk 3 tarama tamamen üyeliksiz yapılabilir; 3 sonrası Google ile giriş + 5 ücretsiz hak
+  const ensureCanAnalyze = async () => {
     let activeUser = user;
     if (!activeUser && remainingGuestScans <= 0) {
       activeUser = await signInWithGoogle();
-      if (!activeUser) return;
+      if (!activeUser) return { allowed: false as const, activeUser: null };
     }
-
     if (activeUser && !hasCredits) {
       openProModal("quota_exhausted");
-      return;
+      return { allowed: false as const, activeUser };
     }
+    return { allowed: true as const, activeUser };
+  };
+
+  const handleAnalyzePhoto = async () => {
+    if (!preparedImage) return;
+
+    const gate = await ensureCanAnalyze();
+    if (!gate.allowed) return;
+    const { activeUser } = gate;
 
     setLocalError(null);
     setIsDemoPreview(false);
     setIsSavedToCloud(false);
+    setAnalyzingMode("photo");
     setPhase("analyzing");
     scrollToTop();
 
+    const priceTl = parseOptionalPrice(priceInput);
     const payload: AnalyzeLabelRequest = {
       imageBase64: preparedImage.base64,
       mimeType: preparedImage.mimeType,
       category: selectedCategory,
+      priceTl,
+      sensitivities: sensitivities.length > 0 ? sensitivities : undefined,
     };
 
     try {
@@ -214,7 +256,131 @@ export default function ScanHomePage() {
         ownerId: activeUser?.uid ?? "",
         createdAt: new Date().toISOString(),
         category: selectedCategory,
+        priceTl,
         thumbnailDataUrl: preparedImage.thumbnailDataUrl,
+        analysis,
+        isFavorite: false,
+      };
+
+      if (activeUser) {
+        await storageService.saveScan(newRecord);
+        setIsSavedToCloud(true);
+        if (json.shouldDeductCredit) {
+          await consumeCredit();
+        }
+      } else if (json.shouldDeductCredit) {
+        incrementGuestScanCount();
+      }
+
+      setCurrentRecord(newRecord);
+      setPhase("result");
+      scrollToTop();
+    } catch {
+      setEdgeCaseMessage(
+        "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."
+      );
+      setPhase("edge_case");
+    }
+  };
+
+  const handleAnalyzeUrl = async () => {
+    const trimmedUrl = productUrl.trim();
+    const trimmedText = showManualPaste ? pastedFabricText.trim() : "";
+    if (!trimmedUrl && !trimmedText) return;
+
+    const gate = await ensureCanAnalyze();
+    if (!gate.allowed) return;
+    const { activeUser } = gate;
+
+    setLocalError(null);
+    setLinkNotice(null);
+    setIsDemoPreview(false);
+    setIsSavedToCloud(false);
+    setAnalyzingMode("link");
+    setPhase("analyzing");
+    scrollToTop();
+
+    const priceTl = parseOptionalPrice(priceInput);
+    const payload: AnalyzeUrlRequest = {
+      url: trimmedUrl || undefined,
+      pastedText: trimmedText || undefined,
+      category: selectedCategory,
+      priceTl,
+      sensitivities: sensitivities.length > 0 ? sensitivities : undefined,
+    };
+
+    try {
+      const endpoint = `${APP_CONFIG.apiBaseUrl}/api/analyze-url`;
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (activeUser) {
+        const idToken = await activeUser.getIdToken();
+        headers.Authorization = `Bearer ${idToken}`;
+      }
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+
+      const json = (await response.json()) as AnalyzeUrlResponse;
+
+      // Mağaza sayfası otomatik okumaya kapalıysa kullanıcıyı metin yapıştırmaya yönlendir (hak düşülmez)
+      if (!json.success && json.requiresManualPaste) {
+        setShowManualPaste(true);
+        setLinkNotice(
+          json.error ||
+            "Bu mağaza otomatik okumaya izin vermiyor. Kumaş metnini aşağıya yapıştırarak hemen analiz edebilirsin."
+        );
+        if (json.extractedPriceTl && !priceInput) {
+          setPriceInput(String(json.extractedPriceTl));
+        }
+        setPhase("idle");
+        return;
+      }
+
+      if (!response.ok || !json.success || !json.data) {
+        setEdgeCaseMessage(
+          json.error ||
+            "Ürün linki analiz edilemedi. Kumaş bilgisini yapıştırarak tekrar deneyebilirsin."
+        );
+        setPhase("edge_case");
+        return;
+      }
+
+      const analysis = json.data;
+      if (!analysis.is_valid_label) {
+        setShowManualPaste(true);
+        setLinkNotice(
+          analysis.error_message ||
+            "Metinde kumaş oranı bulunamadı. Ürün sayfasındaki materyal bölümünü kopyalayıp yapıştırabilirsin."
+        );
+        setPhase("idle");
+        return;
+      }
+
+      const normalizedUrl =
+        trimmedUrl && /^https?:\/\//i.test(trimmedUrl)
+          ? trimmedUrl.slice(0, 500)
+          : trimmedUrl
+            ? `https://${trimmedUrl}`.slice(0, 500)
+            : undefined;
+
+      const resolvedPrice = priceTl ?? json.extractedPriceTl;
+      const newRecord: ScanRecord = {
+        id: generateRecordId(),
+        ownerId: activeUser?.uid ?? "",
+        createdAt: new Date().toISOString(),
+        category: selectedCategory,
+        customTitle: (json.extractedTitle || analysis.source_product_title || undefined)?.slice(
+          0,
+          80
+        ),
+        priceTl: resolvedPrice,
+        sourceUrl: normalizedUrl,
+        thumbnailDataUrl: "",
         analysis,
         isFavorite: false,
       };
@@ -272,6 +438,7 @@ export default function ScanHomePage() {
     setCurrentRecord(null);
     setEdgeCaseMessage("");
     setLocalError(null);
+    setLinkNotice(null);
     setIsDemoPreview(false);
     setIsSavedToCloud(false);
     setPhase("idle");
@@ -282,7 +449,7 @@ export default function ScanHomePage() {
 
   return (
     <AnimatePresence mode="wait">
-      {phase === "analyzing" && preparedImage && (
+      {phase === "analyzing" && (
         <motion.div
           key="analyzing"
           initial={{ opacity: 0 }}
@@ -290,8 +457,11 @@ export default function ScanHomePage() {
           exit={{ opacity: 0 }}
         >
           <ScannerLoading
-            previewDataUrl={preparedImage.previewDataUrl}
+            previewDataUrl={
+              analyzingMode === "photo" ? preparedImage?.previewDataUrl : null
+            }
             categoryLabel={categoryLabel}
+            mode={analyzingMode}
           />
         </motion.div>
       )}
@@ -305,7 +475,9 @@ export default function ScanHomePage() {
         >
           <EdgeCaseAlert
             message={edgeCaseMessage}
-            previewDataUrl={preparedImage?.previewDataUrl}
+            previewDataUrl={
+              analyzingMode === "photo" ? preparedImage?.previewDataUrl : undefined
+            }
             onRetry={handleResetAll}
           />
         </motion.div>
@@ -355,6 +527,7 @@ export default function ScanHomePage() {
             analysis={currentRecord.analysis}
             category={currentRecord.category}
             customTitle={currentRecord.customTitle}
+            sourceUrl={currentRecord.sourceUrl}
             isFavorite={currentRecord.isFavorite}
             onToggleFavorite={isDemoPreview ? undefined : handleToggleFavorite}
             onScanAnother={handleResetAll}
@@ -402,15 +575,53 @@ export default function ScanHomePage() {
                 <h1 className="font-serif text-[23px] font-semibold leading-[1.18] tracking-tight text-white">
                   {theme.id === "newyear"
                     ? "Yılbaşı alışverişinde etiketi okut, gerçek kaliteyi yakala."
-                    : "Etiketi okut, kumaşın gerçek kalitesini yakala."}
+                    : "Etiketi okut veya ürün linkini yapıştır."}
                 </h1>
                 <p className="text-xs leading-relaxed text-cream/85">
                   {!user && remainingGuestScans > 0
-                    ? `Üye olmadan ${remainingGuestScans} ücretsiz tarama hakkın hazır — kategorini seç ve etiketi çek.`
-                    : "Önce kategorini seç, etiketi çek — kumaşın gerçek kalitesini 3 saniyede gör."}
+                    ? `Üye olmadan ${remainingGuestScans} ücretsiz analiz hakkın hazır — kategorini seç ve başla.`
+                    : "Mağazada kamera ile, online alışverişte ürün linki ile kumaş kalitesini 3 saniyede gör."}
                 </p>
               </div>
             </section>
+          )}
+
+          {/* Giriş Modu Seçici: Etiket Fotoğrafı | Ürün Linki */}
+          {!preparedImage && (
+            <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl border border-white/80 p-1 shadow-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(10);
+                  setInputMode("photo");
+                  setLocalError(null);
+                }}
+                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+                  inputMode === "photo"
+                    ? "bg-coral text-white shadow-xs"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <Camera className="h-4 w-4" strokeWidth={1.9} />
+                <span>Etiket Fotoğrafı</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(10);
+                  setInputMode("link");
+                  setLocalError(null);
+                }}
+                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
+                  inputMode === "link"
+                    ? "bg-coral text-white shadow-xs"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <Link2 className="h-4 w-4" strokeWidth={1.9} />
+                <span>Online Ürün Linki</span>
+              </button>
+            </div>
           )}
 
           <CategorySelector
@@ -421,6 +632,46 @@ export default function ScanHomePage() {
             }}
             compact={Boolean(preparedImage)}
           />
+
+          {/* Opsiyonel Fiyat (F/P Dedektörü) + Kişisel Hassasiyet Profili */}
+          <div className="glass-card space-y-3.5 rounded-[24px] border border-white/80 p-4 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-soft text-amber">
+                <Tag className="h-4 w-4" strokeWidth={1.85} />
+              </div>
+              <div className="relative flex-1">
+                <label htmlFor="label-hunter-price-tl" className="sr-only">
+                  Ürün Fiyatı (TL)
+                </label>
+                <input
+                  id="label-hunter-price-tl"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={10000000}
+                  value={priceInput}
+                  onChange={(e) => setPriceInput(e.target.value)}
+                  placeholder="Ürün Fiyatı TL (opsiyonel — F/P analizi için)"
+                  className="w-full rounded-xl border border-border-soft bg-white py-2 pl-3 pr-8 text-xs font-medium text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+                />
+                {priceInput && (
+                  <button
+                    type="button"
+                    onClick={() => setPriceInput("")}
+                    aria-label="Fiyatı temizle"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-ink-subtle hover:bg-linen hover:text-ink"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <SensitivityChips
+              selected={sensitivities}
+              onToggle={toggleSensitivity}
+            />
+          </div>
 
           {authError && (
             <div
@@ -452,17 +703,61 @@ export default function ScanHomePage() {
             </div>
           )}
 
-          <CameraCapture
-            preparedImage={preparedImage}
-            isCompressing={isCompressing}
-            hasCredits={effectiveHasCredits}
-            onFileSelected={handleFileSelected}
-            onAnalyze={() => void handleAnalyze()}
-            onResetImage={() => setPreparedImage(null)}
-            onNeedCredits={() =>
-              user ? openProModal("quota_exhausted") : void signInWithGoogle()
-            }
-          />
+          {inputMode === "photo" || preparedImage ? (
+            <CameraCapture
+              preparedImage={preparedImage}
+              isCompressing={isCompressing}
+              hasCredits={effectiveHasCredits}
+              onFileSelected={handleFileSelected}
+              onAnalyze={() => void handleAnalyzePhoto()}
+              onResetImage={() => setPreparedImage(null)}
+              onNeedCredits={() =>
+                user ? openProModal("quota_exhausted") : void signInWithGoogle()
+              }
+            />
+          ) : (
+            <LinkAnalyzerCard
+              url={productUrl}
+              onUrlChange={(val) => {
+                setProductUrl(val);
+                if (linkNotice) setLinkNotice(null);
+              }}
+              pastedText={pastedFabricText}
+              onPastedTextChange={setPastedFabricText}
+              showManualPaste={showManualPaste}
+              onToggleManualPaste={setShowManualPaste}
+              noticeMessage={linkNotice}
+              hasCredits={effectiveHasCredits}
+              onAnalyze={() => void handleAnalyzeUrl()}
+              onNeedCredits={() =>
+                user ? openProModal("quota_exhausted") : void signInWithGoogle()
+              }
+            />
+          )}
+
+          {/* Kabin Modu: İki Ürünü Kıyasla (VS) Hızlı Erişim Kartı */}
+          {!preparedImage && (
+            <Link
+              href="/history?tab=compare"
+              onClick={() => triggerHaptic(12)}
+              className="glass-card flex items-center justify-between gap-3 rounded-[22px] border border-white/80 px-4 py-3.5 shadow-xs transition hover:border-sage/45 active:scale-[0.99]"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-denim-soft text-denim">
+                  <Scale className="h-5 w-5" strokeWidth={1.85} />
+                </div>
+                <div>
+                  <p className="font-serif text-sm font-semibold text-ink">
+                    Kabin Modu: İki Ürünü Kıyasla (VS)
+                  </p>
+                  <p className="text-[11px] text-ink-muted">
+                    İki etiketi arka arkaya okut, hangisi daha kaliteli anında gör.
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-ink-subtle" strokeWidth={1.9} />
+            </Link>
+          )}
 
           {!preparedImage && (
             <section className="glass-card space-y-2.5 rounded-[24px] border border-white/80 p-4 shadow-xs">

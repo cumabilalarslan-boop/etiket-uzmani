@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -55,6 +55,17 @@ export default function HistoryPage() {
   const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<GarmentCategoryId | "all">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "compare") {
+        setTabMode("compare");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const {
     scans: allScans,

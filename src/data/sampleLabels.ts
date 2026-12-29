@@ -77,6 +77,18 @@ export const SAMPLE_LABEL_DEMOS: SampleLabelDemo[] = [
       ],
       story_summary:
         "%80 Akrilik kazak almadan iki kez düşün: birkaç giyimde tüylenme ve terletme riski çok yüksek.",
+      machine_setting: {
+        program: "Hassas / Sentetik",
+        temperature: "30°C",
+        spin: "600 Devir",
+        drying: "Sererek Kurut",
+      },
+      price_evaluation: {
+        price_tl: 1899,
+        verdict: "Pahalı",
+        summary:
+          "%80 akrilik ve %20 polyester tamamen sentetik bir triko için 1.899 TL oldukça yüksek; bu bütçeyle en az %40 yün veya pamuk karışımlı alternatifler bulabilirsiniz.",
+      },
     },
   },
   {
@@ -145,6 +157,18 @@ export const SAMPLE_LABEL_DEMOS: SampleLabelDemo[] = [
       ],
       story_summary:
         "%70 Pamuk + %30 Keten gömlek: serin tutan, tüylenmeyen ve günlük kullanım için çok dengeli bir doğal karışım.",
+      machine_setting: {
+        program: "Hassas Pamuklu",
+        temperature: "30°C",
+        spin: "800 Devir",
+        drying: "Askıda Kurut",
+      },
+      price_evaluation: {
+        price_tl: 1190,
+        verdict: "Makul",
+        summary:
+          "Tamamen doğal %70 pamuk + %30 keten dokuma bir gömlek için 1.190 TL günümüz piyasasında dengeli ve uzun ömürlü bir fiyat/performans sunuyor.",
+      },
     },
   },
 ];
