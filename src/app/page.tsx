@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
@@ -74,8 +75,10 @@ function parseOptionalPrice(raw: string): number | undefined {
 }
 
 export default function ScanHomePage() {
+  const router = useRouter();
   const {
     user,
+    isNativeApp,
     authError,
     needsExternalBrowser,
     standaloneUrl,
@@ -181,6 +184,10 @@ export default function ScanHomePage() {
   const ensureCanAnalyze = async () => {
     let activeUser = user;
     if (!activeUser && remainingGuestScans <= 0) {
+      if (isNativeApp) {
+        router.push("/profile");
+        return { allowed: false as const, activeUser: null };
+      }
       activeUser = await signInWithGoogle();
       if (!activeUser) return { allowed: false as const, activeUser: null };
     }
@@ -408,10 +415,14 @@ export default function ScanHomePage() {
     }
   };
 
-  /** Misafir olarak taranan sonucu tek tıkla Google girişiyle geçmişe kaydet */
+  /** Misafir olarak taranan sonucu geçmişe kaydet */
   const handleSaveGuestResult = async () => {
     if (!currentRecord || isDemoPreview || isSavedToCloud) return;
     triggerHaptic(15);
+    if (!user && isNativeApp) {
+      router.push("/profile");
+      return;
+    }
     const signedUser = user ?? (await signInWithGoogle());
     if (!signedUser) return;
     const saved = await storageService.saveScan({
@@ -726,7 +737,11 @@ export default function ScanHomePage() {
               onAnalyze={() => void handleAnalyzePhoto()}
               onResetImage={() => setPreparedImage(null)}
               onNeedCredits={() =>
-                user ? openProModal("quota_exhausted") : void signInWithGoogle()
+                user
+                  ? openProModal("quota_exhausted")
+                  : isNativeApp
+                    ? router.push("/profile")
+                    : void signInWithGoogle()
               }
             />
           ) : (
@@ -744,7 +759,11 @@ export default function ScanHomePage() {
               hasCredits={effectiveHasCredits}
               onAnalyze={() => void handleAnalyzeUrl()}
               onNeedCredits={() =>
-                user ? openProModal("quota_exhausted") : void signInWithGoogle()
+                user
+                  ? openProModal("quota_exhausted")
+                  : isNativeApp
+                    ? router.push("/profile")
+                    : void signInWithGoogle()
               }
             />
           )}
