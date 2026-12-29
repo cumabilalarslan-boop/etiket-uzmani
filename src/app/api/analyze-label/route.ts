@@ -8,6 +8,7 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import type { AnalyzeLabelResponse, GarmentCategoryId } from "@/types/analysis";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 const VALID_CATEGORY_IDS = Object.keys(CATEGORY_MAP) as [
   GarmentCategoryId,

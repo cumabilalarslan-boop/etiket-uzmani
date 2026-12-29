@@ -5,13 +5,13 @@ const config: CapacitorConfig = {
   appName: "Label Hunter",
   webDir: "capacitor-web",
   server: {
-    // Canlı Label Hunter sunucumuz: Next.js API Route (/api/analyze-label),
-    // Firebase Auth ve anında güncellemeler doğrudan native kabuk içinde çalışır.
-    url: process.env.CAPACITOR_SERVER_URL || "https://label-hunter.cloud.run",
+    // Canlı Label Hunter sunucumuz (Vercel + Gemini API + Firebase Auth/Firestore)
+    url: process.env.CAPACITOR_SERVER_URL || "https://label-hunter-nine.vercel.app",
     cleartext: false,
     allowNavigation: [
+      "label-hunter-nine.vercel.app",
+      "*.vercel.app",
       "label-hunter.cloud.run",
-      "etiket-uzmani-572586183791.europe-west2.run.app",
       "*.cloud.run",
       "jittery-seeker-35zxv.firebaseapp.com",
       "accounts.google.com",
