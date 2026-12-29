@@ -42,6 +42,7 @@ import { ScannerLoading } from "@/components/scan/ScannerLoading";
 import { EdgeCaseAlert } from "@/components/scan/EdgeCaseAlert";
 import { AnalysisResultView } from "@/components/result/AnalysisResultView";
 import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
+import { EngineerAvatar } from "@/components/brand/EngineerAvatar";
 import type {
   AnalyzeLabelRequest,
   AnalyzeLabelResponse,
@@ -583,6 +584,18 @@ export default function ScanHomePage() {
                     ? `Üye olmadan ${remainingGuestScans} ücretsiz analiz hakkın hazır — kategorini seç ve başla.`
                     : "Mağazada kamera ile, online alışverişte ürün linki ile kumaş kalitesini 3 saniyede gör."}
                 </p>
+
+                <div className="pt-1">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-3 backdrop-blur-sm">
+                    <EngineerAvatar size="xs" showVerified />
+                    <span className="text-[10.5px] font-semibold text-white">
+                      {APP_CONFIG.expert.analysisLabel}
+                      <span className="font-normal text-cream/75">
+                        {" "}· {APP_CONFIG.expert.fullName}
+                      </span>
+                    </span>
+                  </div>
+                </div>
               </div>
             </section>
           )}

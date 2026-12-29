@@ -5,7 +5,18 @@ export const APP_CONFIG = {
   monogram: "LH",
   tagline: "Tekstil Mühendisi Gözüyle Kıyafet Etiketi Analizi",
   handle: "@labelhunter",
-  version: "1.1.0",
+  version: "1.2.0",
+
+  /** Uzman Tekstil Mühendisi marka imzası */
+  expert: {
+    fullName: "Zeynep Sim Arslan",
+    firstName: "Zeynep",
+    title: "Tekstil Mühendisi",
+    analysisLabel: "Zeynep'in Analizi",
+    signatureLine: "Zeynep Sim Arslan · Tekstil Mühendisi kriterleriyle",
+    monogram: "ZS",
+    avatarPath: "/images/zeynep-avatar.jpg",
+  },
 
   /** Tasarım renk token'ları (globals.css ile senkron) */
   theme: {

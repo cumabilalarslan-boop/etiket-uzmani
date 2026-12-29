@@ -14,13 +14,13 @@ interface ScannerLoadingProps {
 const PHOTO_SCAN_STAGES = [
   "Etiket metni ve semboller okunuyor...",
   "Lif karışımı, fiyat ve hassasiyetler hesaplanıyor...",
-  "Sonuç kartı hazırlanıyor...",
+  "Zeynep'in Analizi hazırlanıyor...",
 ];
 
 const LINK_SCAN_STAGES = [
   "Ürün sayfası ve kumaş içeriği okunuyor...",
   "Lif dağılımı ve kategori uyumu hesaplanıyor...",
-  "Tekstil Mühendisi raporu hazırlanıyor...",
+  "Zeynep'in Analizi hazırlanıyor...",
 ];
 
 export function ScannerLoading({

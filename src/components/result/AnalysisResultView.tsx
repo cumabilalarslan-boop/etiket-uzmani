@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ExternalLink, Globe, Microscope, RotateCcw } from "lucide-react";
+import { ChevronDown, ExternalLink, Globe, RotateCcw } from "lucide-react";
+import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
 import { triggerHaptic } from "@/lib/haptics";
 import type { GarmentCategoryId, LabelAnalysisResult } from "@/types/analysis";
@@ -13,6 +14,7 @@ import { MetricsGrid } from "./MetricsGrid";
 import { CareTranslatorCard } from "./CareTranslatorCard";
 import { StoryShareTrigger } from "./StoryShareCard";
 import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
+import { EngineerAvatar } from "@/components/brand/EngineerAvatar";
 
 interface AnalysisResultViewProps {
   analysis: LabelAnalysisResult;
@@ -94,16 +96,14 @@ export function AnalysisResultView({
           aria-expanded={detailsOpen}
           className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-cream/50"
         >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-sage">
-              <Microscope className="h-4 w-4" strokeWidth={1.75} />
-            </div>
+          <div className="flex min-w-0 items-center gap-3">
+            <EngineerAvatar size="sm" showVerified />
             <div className="min-w-0">
               <p className="font-serif text-sm font-semibold text-ink">
-                Mühendis Detayını Gör
+                {APP_CONFIG.expert.analysisLabel}
               </p>
               <p className="truncate text-[11px] text-ink-muted">
-                {categoryLabel} yorumu, lif notları ve teknik açıklamalar
+                {APP_CONFIG.expert.fullName} · {APP_CONFIG.expert.title} yorumu
               </p>
             </div>
           </div>
@@ -125,14 +125,19 @@ export function AnalysisResultView({
               className="overflow-hidden border-t border-border-soft"
             >
               <div className="space-y-4 px-5 py-4">
-                {/* Tekstil Mühendisi Yorumu */}
+                {/* Zeynep'in Analizi (Tekstil Mühendisi Yorumu) */}
                 {analysis.engineer_comment && (
                   <div className="rounded-2xl bg-sage-soft/55 p-3.5">
-                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-sage">
-                      Tekstil Mühendisi Yorumu ({categoryLabel})
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-sage">
+                        {APP_CONFIG.expert.analysisLabel} ({categoryLabel})
+                      </p>
+                    </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-ink">
                       {analysis.engineer_comment}
+                    </p>
+                    <p className="mt-2 text-[10px] font-medium text-ink-subtle">
+                      — {APP_CONFIG.expert.signatureLine}
                     </p>
                   </div>
                 )}

@@ -11,12 +11,12 @@ interface DisclaimerCardProps {
 
 const DISCLAIMER_ITEMS = [
   {
-    title: "Genel Bilgilendirme Amaçlıdır",
-    body: `${APP_CONFIG.name} tarafından sunulan kumaş puanları, lif yorumları ve önerilen makine ayarları yapay zekâ destekli genel bilgilendirme niteliğindedir; akredite tekstil laboratuvarı testi veya kesin mühendislik raporu yerine geçmez.`,
+    title: "Genel Bilgilendirme ve Uzman Kriterleri",
+    body: `${APP_CONFIG.name} değerlendirme kriterleri ${APP_CONFIG.expert.title} ${APP_CONFIG.expert.fullName}'ın uzmanlığıyla kurgulanmıştır. Anlık kumaş puanları, lif yorumları ve önerilen makine ayarları yapay zekâ destekli genel bilgilendirme niteliğindedir; akredite tekstil laboratuvarı testi veya kesin mühendislik raporu yerine geçmez.`,
   },
   {
     title: "Yıkama ve Bakım Sorumluluğu",
-    body: "Yıkama, kurutma, ütüleme ve kuru temizleme işlemlerinde her zaman ürünün kendi etiketindeki resmî üretici talimatları esas alınmalıdır. Olası çekme, renk solması veya form kaybı gibi durumlardan uygulama sorumlu tutulamaz.",
+    body: "Yıkama, kurutma, ütüleme ve kuru temizleme işlemlerinde her zaman ürünün kendi etiketindeki resmî üretici talimatları esas alınmalıdır. Olası çekme, renk solması veya form kaybı gibi durumlardan uygulama veya danışman sorumlu tutulamaz.",
   },
   {
     title: "Fiyat / Kalite Değerlendirmesi",
@@ -48,11 +48,11 @@ export function DisclaimerCard({ variant = "compact" }: DisclaimerCardProps) {
           />
           <div className="space-y-1">
             <p>
-              <strong className="font-semibold text-ink">Yasal Uyarı:</strong> Bu
-              analiz yapay zekâ destekli genel bilgilendirme amaçlıdır; laboratuvar
-              testi, dermatolojik tavsiye veya resmî üretici talimatı yerine geçmez.
-              Yıkama ve bakım öncesinde ürünün kendi etiketindeki talimatları esas
-              alınız.
+              <strong className="font-semibold text-ink">Yasal Uyarı:</strong>{" "}
+              Değerlendirme kriterleri {APP_CONFIG.expert.title}{" "}
+              {APP_CONFIG.expert.fullName}&apos;ın uzmanlığıyla kurgulanmıştır; anlık
+              sonuçlar yapay zekâ destekli genel bilgilendirme amaçlıdır ve
+              laboratuvar testi veya resmî üretici bakım talimatı yerine geçmez.
             </p>
           </div>
         </div>

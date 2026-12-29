@@ -21,6 +21,7 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { useQuota } from "@/hooks/useQuota";
 import { useProModal } from "@/components/monetization/ProModalContext";
 import { useSensitivities } from "@/components/scan/SensitivityChips";
+import { EngineerAvatar } from "@/components/brand/EngineerAvatar";
 import type {
   AnalyzeLabelRequest,
   AnalyzeLabelResponse,
@@ -519,13 +520,14 @@ export function CompareView({ scans, onScanAdded }: CompareViewProps) {
       {/* Kazanan Kartı */}
       <div className="rounded-[24px] bg-gradient-to-br from-[#164237] via-[#1D5B4C] to-[#25446E] p-4 text-cream shadow-sm">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E09F3E] text-[#171614] shadow-xs">
-            <Trophy className="h-5 w-5" strokeWidth={1.9} />
+          <div className="relative shrink-0">
+            <EngineerAvatar size="md" showVerified />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
-              Tekstil Mühendisi Kararı
-            </p>
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
+              <Trophy className="h-3 w-3" strokeWidth={2} />
+              <span>{APP_CONFIG.expert.analysisLabel} · Kabin Kararı</span>
+            </div>
             <h2 className="mt-0.5 font-serif text-base font-semibold text-white">
               {winnerSide === "tie"
                 ? "İki ürün kumaş kalitesinde başa baş!"

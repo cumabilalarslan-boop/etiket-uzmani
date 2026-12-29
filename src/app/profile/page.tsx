@@ -22,6 +22,7 @@ import { useQuota } from "@/hooks/useQuota";
 import { useScanHistory } from "@/hooks/useScanHistory";
 import { useProModal } from "@/components/monetization/ProModalContext";
 import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
+import { EngineerAvatar } from "@/components/brand/EngineerAvatar";
 import { triggerHaptic } from "@/lib/haptics";
 
 export default function ProfilePage() {
@@ -219,6 +220,27 @@ export default function ProfilePage() {
           </section>
         </>
       )}
+
+      {/* Uzman Danışman Kartı */}
+      <section className="glass-card flex items-start gap-3.5 rounded-2xl border border-white/80 p-4 shadow-xs">
+        <EngineerAvatar size="lg" showVerified />
+        <div className="min-w-0 flex-1">
+          <span className="inline-block rounded-full bg-sage-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sage">
+            Uzman Danışman
+          </span>
+          <h2 className="mt-1 font-serif text-base font-semibold text-ink">
+            {APP_CONFIG.expert.fullName}
+          </h2>
+          <p className="text-[11px] font-semibold text-coral">
+            {APP_CONFIG.expert.title}
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+            {APP_CONFIG.name}&apos;ın kumaş puanlama, lif karışımı ve yıkama-bakım
+            değerlendirme kriterleri {APP_CONFIG.expert.title}{" "}
+            {APP_CONFIG.expert.fullName}&apos;ın uzmanlığıyla kurgulanmıştır.
+          </p>
+        </div>
+      </section>
 
       <section className="glass-card space-y-3 rounded-2xl border border-white/80 p-4">
         <div className="flex items-start gap-3">
