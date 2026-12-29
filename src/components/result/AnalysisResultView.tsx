@@ -12,6 +12,7 @@ import { FiberBarChart, getFiberColor } from "./FiberBarChart";
 import { MetricsGrid } from "./MetricsGrid";
 import { CareTranslatorCard } from "./CareTranslatorCard";
 import { StoryShareTrigger } from "./StoryShareCard";
+import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
 
 interface AnalysisResultViewProps {
   analysis: LabelAnalysisResult;
@@ -225,6 +226,9 @@ export function AnalysisResultView({
 
         {extraActions}
       </div>
+
+      {/* 6. YASAL UYARI & SORUMLULUK REDDİ */}
+      <DisclaimerCard variant="compact" />
     </div>
   );
 }

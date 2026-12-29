@@ -41,6 +41,7 @@ import {
 import { ScannerLoading } from "@/components/scan/ScannerLoading";
 import { EdgeCaseAlert } from "@/components/scan/EdgeCaseAlert";
 import { AnalysisResultView } from "@/components/result/AnalysisResultView";
+import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
 import type {
   AnalyzeLabelRequest,
   AnalyzeLabelResponse,
@@ -801,6 +802,8 @@ export default function ScanHomePage() {
               </div>
             </section>
           )}
+
+          {!preparedImage && <DisclaimerCard variant="compact" />}
         </motion.div>
       )}
     </AnimatePresence>

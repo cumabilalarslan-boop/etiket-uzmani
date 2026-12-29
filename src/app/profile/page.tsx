@@ -21,6 +21,7 @@ import { WardrobeReportCard } from "@/components/profile/WardrobeReportCard";
 import { useQuota } from "@/hooks/useQuota";
 import { useScanHistory } from "@/hooks/useScanHistory";
 import { useProModal } from "@/components/monetization/ProModalContext";
+import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
 import { triggerHaptic } from "@/lib/haptics";
 
 export default function ProfilePage() {
@@ -264,6 +265,8 @@ export default function ProfilePage() {
           </div>
         )}
       </section>
+
+      <DisclaimerCard variant="full" />
     </div>
   );
 }

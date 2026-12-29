@@ -21,7 +21,7 @@ const BOT_GATE_PATTERNS = [
 ];
 
 const FIBER_OR_CARE_PATTERN =
-  /(pamuk|polyester|viskon|viscose|akrilik|acrylic|keten|linen|yün|yun|wool|kaşmir|kasmir|cashmere|elastan|elastane|spandex|lycra|poliamid|polyamide|naylon|nylon|modal|lyocell|tencel|ipek|silk|bambu|bamboo|cotton|cupro|asetat|acetate|polipropilen|kumaş|kumas|materyal|içerik|icerik|composition|fabric|material|yıkama|yikama|%\s*\d{1,3}|\d{1,3}\s*%)/i;
+  /(pamuk|polyester|viskon|viscose|akrilik|acrylic|keten|linen|kenevir|hemp|rami|ramie|yün|yun|wool|merinos|merino|kaşmir|kasmir|cashmere|alpaka|alpaca|moher|mohair|angora|elastan|elastane|spandex|lycra|poliamid|polyamide|naylon|nylon|modal|lyocell|tencel|ipek|silk|bambu|bamboo|cotton|cupro|kupro|asetat|acetate|triasetat|triacetate|poliüretan|poliuretan|polyurethane|polipropilen|polypropylene|rpet|kumaş|kumas|materyal|içerik|icerik|composition|fabric|material|yıkama|yikama|%\s*\d{1,3}|\d{1,3}\s*%)/i;
 
 const PRIVATE_HOST_PATTERNS = [
   /^localhost$/i,

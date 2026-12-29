@@ -21,6 +21,7 @@ import {
   FABRIC_DICTIONARY,
   type CareSymbolIconKey,
 } from "@/data/fabricGuide";
+import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
 import type { FiberOrigin } from "@/types/analysis";
 
 type GuideTab = "fabrics" | "symbols";
@@ -123,7 +124,7 @@ export default function GuidePage() {
           }`}
         >
           <BookOpen className="h-4 w-4" strokeWidth={1.75} />
-          <span>Kumaş Sözlüğü</span>
+          <span>Kumaş Sözlüğü ({FABRIC_DICTIONARY.length})</span>
         </button>
         <button
           type="button"
@@ -150,7 +151,7 @@ export default function GuidePage() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder={
             activeTab === "fabrics"
-              ? "Kumaş ara (örn. Viskon, Baumwolle, Lyocell...)"
+              ? "Kumaş ara (örn. Modal, Kaşmir, Kupro, Kenevir, Elastan...)"
               : "Sembol veya talimat ara (örn. kurutma, 30°, ütü...)"
           }
           className="w-full rounded-2xl border border-border-soft bg-white/95 py-3 pl-10 pr-4 text-sm text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
@@ -305,6 +306,8 @@ export default function GuidePage() {
           )}
         </div>
       )}
+
+      <DisclaimerCard variant="compact" />
     </div>
   );
 }
