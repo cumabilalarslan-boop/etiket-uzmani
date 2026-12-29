@@ -17,3 +17,4 @@ ios/
 capacitor-web/
 capacitor.config.ts
 .github/
+.agents/
