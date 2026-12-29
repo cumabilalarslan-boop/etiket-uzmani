@@ -68,7 +68,7 @@ export function EngineerAvatar({
             src={APP_CONFIG.expert.avatarPath}
             alt={`${APP_CONFIG.expert.fullName} — ${APP_CONFIG.expert.title}`}
             onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover object-top"
+            className="h-full w-full object-cover object-center"
           />
         ) : (
           <span
