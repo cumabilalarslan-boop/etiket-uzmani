@@ -8,7 +8,6 @@ import {
   RotateCcw,
   Sparkles,
   CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
 import type { CompressedImagePayload } from "@/lib/imageCompressor";
 import { triggerHaptic } from "@/lib/haptics";
@@ -42,10 +41,8 @@ export function CameraCapture({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [cameraNotice, setCameraNotice] = useState<string | null>(null);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setCameraNotice(null);
     const file = e.target.files?.[0];
     e.target.value = "";
     if (file) {
@@ -56,94 +53,53 @@ export function CameraCapture({
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    setCameraNotice(null);
     const file = e.dataTransfer.files?.[0];
     if (file) {
       onFileSelected(file);
     }
   };
 
-  const triggerCamera = async () => {
-    triggerHaptic(15);
-    setCameraNotice(null);
+  /**
+   * Mobil tarayıcılarda (iOS Safari / Android Chrome) arka kamerayı açan file input
+   * kullanıcı dokunuşuyla TAMAMEN SENKRON tetiklenmelidir (öncesinde await kullanılmamalı).
+   */
+  const triggerCamera = () => {
     if (!hasCredits) {
       onNeedCredits();
       return;
     }
-
-    // Kamera izni açıkça reddedildiyse çökmeden kullanıcıyı nazikçe yönlendir
-    try {
-      if (
-        typeof navigator !== "undefined" &&
-        "permissions" in navigator &&
-        typeof navigator.permissions.query === "function"
-      ) {
-        const status = await navigator.permissions.query({
-          name: "camera" as PermissionName,
-        });
-        if (status.state === "denied") {
-          setCameraNotice(
-            "Kamera izni kapalı görünüyor. Tarayıcı ayarlarından kameraya izin verebilir veya hemen Galeriden Seç ile devam edebilirsiniz."
-          );
-          return;
-        }
-      }
-    } catch {
-      // iOS Safari permissions.query('camera') desteklemez -> doğrudan capture input'u aç
-    }
-
     cameraInputRef.current?.click();
+    triggerHaptic(15);
   };
 
   const triggerGallery = () => {
-    triggerHaptic(15);
-    setCameraNotice(null);
     if (!hasCredits) {
       onNeedCredits();
       return;
     }
     galleryInputRef.current?.click();
+    triggerHaptic(15);
   };
 
   return (
     <section className="space-y-3" aria-label="Etiket fotoğrafı yükleme">
       <input
+        id="label-hunter-camera-input"
         ref={cameraInputRef}
         type="file"
         accept="image/*"
         capture="environment"
         onChange={handleInputChange}
-        className="hidden"
-        aria-hidden="true"
+        className="sr-only"
       />
       <input
+        id="label-hunter-gallery-input"
         ref={galleryInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/*"
+        accept="image/*"
         onChange={handleInputChange}
-        className="hidden"
-        aria-hidden="true"
+        className="sr-only"
       />
-
-      {cameraNotice && (
-        <div
-          role="alert"
-          className="glass-card flex items-start gap-2.5 rounded-2xl border border-amber/40 bg-amber-soft/95 p-3.5 text-xs font-medium text-amber"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.85} />
-          <div className="space-y-2">
-            <p className="leading-relaxed text-ink">{cameraNotice}</p>
-            <button
-              type="button"
-              onClick={triggerGallery}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-denim px-3 py-1.5 text-[11px] font-bold text-white"
-            >
-              <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.85} />
-              <span>Galeriden Fotoğraf Seç</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {!preparedImage ? (
         <div
@@ -162,17 +118,20 @@ export function CameraCapture({
           <div className="relative flex flex-col items-center py-3 text-center">
             <button
               type="button"
-              onClick={() => void triggerCamera()}
+              onClick={triggerCamera}
               disabled={isCompressing}
-              className="group relative flex h-20 w-20 items-center justify-center rounded-[24px] bg-gradient-to-br from-[#D95338] to-[#E09F3E] text-white shadow-[0_12px_26px_-8px_rgba(217,83,56,0.65)] transition hover:brightness-105 active:scale-95 disabled:opacity-60"
+              className="group flex flex-col items-center focus:outline-none disabled:opacity-60"
               aria-label="Kamerayla etiketi çek"
             >
-              <Camera className="h-9 w-9 transition group-hover:scale-105" strokeWidth={1.75} />
+              <span className="flex h-20 w-20 items-center justify-center rounded-[24px] bg-gradient-to-br from-[#D95338] to-[#E09F3E] text-white shadow-[0_12px_26px_-8px_rgba(217,83,56,0.65)] transition group-hover:brightness-105 group-active:scale-95">
+                <Camera className="h-9 w-9 transition group-hover:scale-105" strokeWidth={1.75} />
+              </span>
+
+              <span className="mt-4 block font-serif text-xl font-semibold tracking-tight text-ink">
+                {isCompressing ? "Fotoğraf optimize ediliyor..." : "Etiketi Çek veya Yükle"}
+              </span>
             </button>
 
-            <h2 className="mt-4 font-serif text-xl font-semibold tracking-tight text-ink">
-              {isCompressing ? "Fotoğraf optimize ediliyor..." : "Etiketi Çek veya Yükle"}
-            </h2>
             <p className="mt-1 max-w-[265px] text-xs leading-relaxed text-ink-muted">
               Kumaş içeriği ve yıkama sembolleri tek karede görünecek şekilde çekin.
             </p>
@@ -180,7 +139,7 @@ export function CameraCapture({
             <div className="mt-5 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => void triggerCamera()}
+                onClick={triggerCamera}
                 disabled={isCompressing}
                 className="flex items-center justify-center gap-2 rounded-2xl bg-coral px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-dark active:scale-[0.99] disabled:opacity-60"
               >
