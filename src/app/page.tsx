@@ -688,55 +688,6 @@ export default function ScanHomePage() {
             </div>
           )}
 
-          <CategorySelector
-            value={selectedCategory}
-            onChange={(cat) => {
-              triggerHaptic(10);
-              setSelectedCategory(cat);
-            }}
-            compact={Boolean(preparedImage)}
-          />
-
-          {/* Opsiyonel Fiyat (F/P Dedektörü) + Kişisel Hassasiyet Profili */}
-          <div className="glass-card space-y-3.5 rounded-[24px] border border-white/80 p-4 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-soft text-amber">
-                <Tag className="h-4 w-4" strokeWidth={1.85} />
-              </div>
-              <div className="relative flex-1">
-                <label htmlFor="label-hunter-price-tl" className="sr-only">
-                  Ürün Fiyatı (TL)
-                </label>
-                <input
-                  id="label-hunter-price-tl"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={10000000}
-                  value={priceInput}
-                  onChange={(e) => setPriceInput(e.target.value)}
-                  placeholder="Ürün Fiyatı TL (opsiyonel — F/P analizi için)"
-                  className="w-full rounded-xl border border-border-soft bg-white py-2 pl-3 pr-8 text-xs font-medium text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
-                />
-                {priceInput && (
-                  <button
-                    type="button"
-                    onClick={() => setPriceInput("")}
-                    aria-label="Fiyatı temizle"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-ink-subtle hover:bg-linen hover:text-ink"
-                  >
-                    <X className="h-3.5 w-3.5" strokeWidth={2} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <SensitivityChips
-              selected={sensitivities}
-              onToggle={toggleSensitivity}
-            />
-          </div>
-
           {authError && (
             <div
               role="alert"
@@ -806,6 +757,55 @@ export default function ScanHomePage() {
               }
             />
           )}
+
+          <CategorySelector
+            value={selectedCategory}
+            onChange={(cat) => {
+              triggerHaptic(10);
+              setSelectedCategory(cat);
+            }}
+            compact={Boolean(preparedImage)}
+          />
+
+          {/* Opsiyonel Fiyat (F/P Dedektörü) + Kişisel Hassasiyet Profili */}
+          <div className="glass-card space-y-3.5 rounded-[24px] border border-white/80 p-4 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-soft text-amber">
+                <Tag className="h-4 w-4" strokeWidth={1.85} />
+              </div>
+              <div className="relative flex-1">
+                <label htmlFor="label-hunter-price-tl" className="sr-only">
+                  Ürün Fiyatı (TL)
+                </label>
+                <input
+                  id="label-hunter-price-tl"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={10000000}
+                  value={priceInput}
+                  onChange={(e) => setPriceInput(e.target.value)}
+                  placeholder="Ürün Fiyatı TL (opsiyonel — F/P analizi için)"
+                  className="w-full rounded-xl border border-border-soft bg-white py-2 pl-3 pr-8 text-xs font-medium text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+                />
+                {priceInput && (
+                  <button
+                    type="button"
+                    onClick={() => setPriceInput("")}
+                    aria-label="Fiyatı temizle"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-ink-subtle hover:bg-linen hover:text-ink"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <SensitivityChips
+              selected={sensitivities}
+              onToggle={toggleSensitivity}
+            />
+          </div>
 
           {/* Kabin Modu: İki Ürünü Kıyasla (VS) Hızlı Erişim Kartı */}
           {!preparedImage && (

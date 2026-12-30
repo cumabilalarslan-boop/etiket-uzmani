@@ -36,13 +36,32 @@ export function LinkAnalyzerCard({
   onAnalyze,
   onNeedCredits,
 }: LinkAnalyzerCardProps) {
+  const urlInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!showManualPaste) {
+      urlInputRef.current?.focus();
+    }
+  }, [showManualPaste]);
 
   useEffect(() => {
     if (showManualPaste && noticeMessage) {
       textareaRef.current?.focus();
     }
   }, [showManualPaste, noticeMessage]);
+
+  const handlePasteFromClipboard = async () => {
+    triggerHaptic(10);
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text?.trim()) {
+        onUrlChange(text.trim());
+      }
+    } catch {
+      urlInputRef.current?.focus();
+    }
+  };
 
   const canSubmit =
     (showManualPaste && pastedText.trim().length >= 5) ||
@@ -60,7 +79,7 @@ export function LinkAnalyzerCard({
 
   return (
     <section
-      className="glass-card relative overflow-hidden rounded-[28px] border border-white/80 p-5 shadow-[0_10px_30px_-14px_rgba(22,39,34,0.3)]"
+      className="glass-card relative overflow-hidden rounded-[28px] border border-sage/35 p-5 shadow-[0_12px_32px_-14px_rgba(22,39,34,0.32)]"
       aria-label="Online ürün linki veya kumaş metni analizi"
     >
       <div className="flex items-start gap-3">
@@ -87,10 +106,11 @@ export function LinkAnalyzerCard({
         </label>
         <div className="relative">
           <Link2
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
-            strokeWidth={1.85}
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sage"
+            strokeWidth={2}
           />
           <input
+            ref={urlInputRef}
             id="label-hunter-product-url"
             type="url"
             inputMode="url"
@@ -103,9 +123,9 @@ export function LinkAnalyzerCard({
               }
             }}
             placeholder="https://www.magaza.com/urun-linki..."
-            className="w-full rounded-2xl border border-border-soft bg-white py-3 pl-10 pr-9 text-xs text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+            className="w-full rounded-2xl border-2 border-sage/35 bg-white py-3.5 pl-10 pr-20 text-xs font-medium text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
           />
-          {url && (
+          {url ? (
             <button
               type="button"
               onClick={() => onUrlChange("")}
@@ -113,6 +133,14 @@ export function LinkAnalyzerCard({
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-subtle hover:bg-linen hover:text-ink"
             >
               <X className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handlePasteFromClipboard()}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-sage-soft px-2.5 py-1.5 text-[11px] font-bold text-sage-dark transition hover:bg-sage/20 active:scale-95"
+            >
+              Yapıştır
             </button>
           )}
         </div>
