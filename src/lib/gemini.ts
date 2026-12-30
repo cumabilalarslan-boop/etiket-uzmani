@@ -391,7 +391,7 @@ const LabelAnalysisZodSchema = z.object({
   price_evaluation: PriceEvaluationZodSchema,
 });
 
-function extractJsonString(raw: string): string {
+export function extractJsonString(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed.startsWith("{")) return trimmed;
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -404,7 +404,7 @@ function extractJsonString(raw: string): string {
   return trimmed;
 }
 
-function getGeminiClient(apiKeyOverride?: string): { ai: GoogleGenAI; model: string } {
+export function getGeminiClient(apiKeyOverride?: string): { ai: GoogleGenAI; model: string } {
   const envKey = process.env.GEMINI_API_KEY?.trim();
   const overrideKey = apiKeyOverride?.trim();
   const apiKey =
@@ -496,7 +496,7 @@ function parseAndValidateResult(
   return data;
 }
 
-type LabelInteractionPayload = {
+export type LabelInteractionPayload = {
   system_instruction: string;
   store: false;
   input: Array<
@@ -513,7 +513,7 @@ type LabelInteractionPayload = {
   };
 };
 
-async function createInteractionWithFallback(
+export async function createInteractionWithFallback(
   ai: GoogleGenAI,
   primaryModel: string,
   payload: LabelInteractionPayload

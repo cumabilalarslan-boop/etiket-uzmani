@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { BookOpen, Clock, ScanLine } from "lucide-react";
+import { BookOpen, Clock, ScanLine, Sparkles } from "lucide-react";
 import { useStudioTheme } from "@/components/theme/ThemeContext";
 import { triggerHaptic } from "@/lib/haptics";
 
 const NAV_ITEMS = [
   { href: "/", label: "Tara", icon: ScanLine },
+  { href: "/care", label: "Bakım", icon: Sparkles },
   { href: "/history", label: "Geçmişim", icon: Clock },
   { href: "/guide", label: "Rehber", icon: BookOpen },
 ] as const;
@@ -23,7 +24,7 @@ export function BottomNav() {
       style={{ backgroundColor: theme.chromeBg }}
       className="shrink-0 z-40 w-full border-t border-white/10 px-3 pt-2 pb-safe backdrop-blur-lg transition-colors duration-300"
     >
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className="grid grid-cols-4 gap-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
