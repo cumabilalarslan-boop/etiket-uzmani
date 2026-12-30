@@ -15,9 +15,9 @@ const RequestBodySchema = z
     imageBase64: z.string().min(100).optional(),
     mimeType: z.enum(APP_CONFIG.image.acceptedMimeTypes).optional(),
     stainType: z.string().trim().max(120).optional(),
-    fabricType: z.string().trim().min(1).max(80),
-    fabricColor: z.string().trim().min(1).max(60),
-    stainAge: z.enum(["fresh", "dried"]).default("fresh"),
+    fabricType: z.string().trim().max(80).optional(),
+    fabricColor: z.string().trim().max(60).optional(),
+    stainAge: z.enum(["fresh", "dried"]).optional(),
     extraNote: z.string().trim().max(300).optional(),
   })
   .refine(

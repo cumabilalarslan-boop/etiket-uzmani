@@ -36,9 +36,9 @@ export interface StainRescueRequest {
   imageBase64?: string;
   mimeType?: "image/jpeg" | "image/png" | "image/webp";
   stainType?: string;
-  fabricType: string;
-  fabricColor: string;
-  stainAge: StainAgeOption;
+  fabricType?: string;
+  fabricColor?: string;
+  stainAge?: StainAgeOption;
   extraNote?: string;
 }
 

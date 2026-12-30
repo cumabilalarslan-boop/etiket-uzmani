@@ -321,14 +321,23 @@ export async function analyzeStainRescue(
 ): Promise<StainRescueResult> {
   const { ai, model } = getGeminiClient();
 
+  const hasPhoto = Boolean(params.imageBase64 && params.mimeType);
   const promptLines = [
-    `Leke türü (kullanıcının seçtiği/yazdığı): ${params.stainType?.trim() || "Fotoğraftan tespit et"}`,
-    `Kumaş türü: ${params.fabricType}`,
-    `Kıyafet rengi: ${params.fabricColor}`,
-    `Lekenin durumu: ${params.stainAge === "fresh" ? "Taze (az önce oldu)" : "Kurumuş / beklemiş leke"}`,
+    params.stainType?.trim()
+      ? `Leke türü (kullanıcının belirttiği): ${params.stainType.trim()}`
+      : `Leke türü: Kullanıcı seçmedi — fotoğraftaki lekeyi görselden kendin tespit et (renk, kenar yapısı, doku) ve \`detected_stain\` alanında net Türkçe adlandır.`,
+    params.fabricType?.trim()
+      ? `Kumaş türü: ${params.fabricType.trim()}`
+      : `Kumaş türü: Kullanıcı seçmedi — fotoğraftaki kumaş dokusundan tahmin et; kesin emin olunamıyorsa hassas kumaş ihtimalini gözeterek kumaşa ASLA zarar vermeyen en güvenli yöntemi öner.`,
+    params.fabricColor?.trim()
+      ? `Kıyafet rengi: ${params.fabricColor.trim()}`
+      : `Kıyafet rengi: Fotoğraftan tespit et (renkli/koyu ise ağartıcı ve renk açıcı önerme).`,
+    params.stainAge
+      ? `Lekenin durumu: ${params.stainAge === "fresh" ? "Taze (az önce oldu)" : "Kurumuş / beklemiş leke"}`
+      : `Lekenin durumu: Belirtilmedi (fotoğraftan değerlendir; gerekirse taze/kurumuş farkına tek cümleyle değin).`,
     params.extraNote?.trim() ? `Kullanıcı notu: ${params.extraNote.trim()}` : "",
-    params.imageBase64
-      ? `Kullanıcı lekenin fotoğrafını da ekledi; fotoğrafı inceleyip kumaş dokusunu ve leke tipini doğrula.`
+    hasPhoto
+      ? `Kullanıcı lekenin fotoğrafını ekledi. Önceliğin fotoğrafta gerçekten gördüğün leke, kumaş dokusu ve renktir.`
       : "",
     `Lütfen bu kumaşa ASLA zarar vermeyen, herkesin 3 saniyede anlayacağı net Türkçe ile adım adım leke çıkarma planını oluştur.`,
   ]
@@ -392,14 +401,14 @@ export async function analyzeLaundryLoad(
               `${idx + 1}. ${item.label} — Renk: ${item.color} — Kumaş: ${item.fabric || "Belirtilmedi"}`
           )
           .join("\n")
-      : "Kullanıcı sadece fotoğraf yükledi; fotoğraftaki kıyafetleri tespit et.";
+      : "Kullanıcı liste seçmedi, sadece fotoğraf çekti: fotoğrafta görünen tüm kıyafetleri (renkleri ve kumaş tipleriyle birlikte, örn: 'Koyu kot pantolon', 'Beyaz tişört', 'Kırmızı triko') tek tek tespit edip gruplara ayır.";
 
   const promptLines = [
-    `Makineye atılacak kıyafet listesi:`,
+    `Makineye atılacak kıyafetler:`,
     itemLines,
     params.extraNote?.trim() ? `Kullanıcı notu: ${params.extraNote.trim()}` : "",
     params.imageBase64
-      ? `Kullanıcı çamaşır sepetinin / kıyafetlerin fotoğrafını da ekledi. Fotoğraftaki renkleri, kumaş yapılarını ve fermuar/aksesuar detaylarını mutlaka değerlendir.`
+      ? `Kullanıcı çamaşırların/sepetin fotoğrafını ekledi. Fotoğraftaki her parçanın rengini, kalınlığını, kumaş yapısını ve fermuar/aksesuar detaylarını dikkatlice inceleyip net Türkçe isimlerle makine gruplarına yerleştir.`
       : "",
     `Bu kıyafetler aynı çamaşır makinesinde birlikte yıkanabilir mi? Renk akması, çekme, sürtünme ve yumuşatıcı risklerini kontrol et; herkesin anında uygulayacağı net makine gruplarını çıkar.`,
   ]

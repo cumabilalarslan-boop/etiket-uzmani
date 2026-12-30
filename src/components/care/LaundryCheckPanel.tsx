@@ -422,21 +422,41 @@ export function LaundryCheckPanel() {
         </div>
 
         {preparedImage ? (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-sage/25 bg-sage-soft/50 p-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={preparedImage.thumbnailDataUrl}
-              alt="Çamaşır sepeti önizleme"
-              className="h-14 w-14 rounded-xl object-cover"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-sage-dark">
-                Sepet fotoğrafı eklendi
-              </p>
-              <p className="text-[11px] text-ink-muted">
-                İstersen hemen kontrol et veya aşağıdan ek parça ekle.
-              </p>
+          <div className="mt-3 space-y-2.5 rounded-2xl border border-sage/25 bg-sage-soft/50 p-3">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={preparedImage.thumbnailDataUrl}
+                alt="Çamaşır sepeti önizleme"
+                className="h-14 w-14 rounded-xl object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-sage-dark">
+                  Fotoğraf hazır!
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  Aşağıdan seçim yapmana gerek yok, tek dokunuşla hemen analiz edebilirsin.
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              disabled={isAnalyzing}
+              onClick={handleAnalyze}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-sage py-3 text-xs font-bold text-cream shadow-sm transition hover:bg-sage-dark active:scale-[0.99] disabled:opacity-60"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Fotoğraf İnceleniyor...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  Fotoğraftan Hemen Kontrol Et
+                </>
+              )}
+            </button>
           </div>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2">

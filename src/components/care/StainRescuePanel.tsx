@@ -43,11 +43,11 @@ export function StainRescuePanel() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  const [selectedStain, setSelectedStain] = useState<string>("Kahve / Çay");
+  const [selectedStain, setSelectedStain] = useState<string>("");
   const [customStain, setCustomStain] = useState<string>("");
-  const [selectedFabric, setSelectedFabric] = useState<string>("Pamuk / Tişört");
-  const [selectedColor, setSelectedColor] = useState<string>("Beyaz");
-  const [stainAge, setStainAge] = useState<StainAgeOption>("fresh");
+  const [selectedFabric, setSelectedFabric] = useState<string>("");
+  const [selectedColor, setSelectedColor] = useState<string>("");
+  const [stainAge, setStainAge] = useState<StainAgeOption | null>(null);
   const [preparedImage, setPreparedImage] =
     useState<CompressedImagePayload | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
@@ -78,7 +78,7 @@ export function StainRescuePanel() {
   const handleAnalyze = async () => {
     const effectiveStain = customStain.trim() || selectedStain;
     if (!effectiveStain && !preparedImage) {
-      setErrorMsg("Lütfen bir leke seçin veya lekenin fotoğrafını çekin.");
+      setErrorMsg("Lütfen bir fotoğraf çekin veya aşağıdan leke türünü seçin.");
       return;
     }
 
@@ -92,9 +92,9 @@ export function StainRescuePanel() {
       imageBase64: preparedImage?.base64,
       mimeType: preparedImage?.mimeType,
       stainType: effectiveStain || undefined,
-      fabricType: selectedFabric,
-      fabricColor: selectedColor,
-      stainAge,
+      fabricType: selectedFabric || undefined,
+      fabricColor: selectedColor || undefined,
+      stainAge: stainAge || undefined,
     };
 
     try {
@@ -378,15 +378,16 @@ export function StainRescuePanel() {
         className="sr-only"
       />
 
-      {/* İsteğe Bağlı Leke Fotoğrafı */}
+      {/* Leke Fotoğrafı — Tek Tıkla Analiz */}
       <div className="glass-card rounded-[24px] border border-white/80 p-4">
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-ink">
-              Lekenin fotoğrafını çek <span className="font-normal text-ink-subtle">(isteğe bağlı)</span>
+              Lekenin fotoğrafını çek{" "}
+              <span className="font-normal text-ink-subtle">(seçim yapmadan analiz eder)</span>
             </p>
             <p className="mt-0.5 text-[11px] text-ink-muted">
-              Fotoğraf yoksa aşağıdan 2 tıkla lekeyi seçmen yeterli.
+              Fotoğraf çekersen alttakileri seçmene gerek yok; yoksa aşağıdan seçebilirsin.
             </p>
           </div>
           {preparedImage && (
@@ -402,21 +403,41 @@ export function StainRescuePanel() {
         </div>
 
         {preparedImage ? (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-sage/25 bg-sage-soft/50 p-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={preparedImage.thumbnailDataUrl}
-              alt="Leke önizleme"
-              className="h-14 w-14 rounded-xl object-cover"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-sage-dark">
-                Leke fotoğrafı hazır
-              </p>
-              <p className="text-[11px] text-ink-muted">
-                Hem fotoğraf hem seçiminle birlikte değerlendirilecek.
-              </p>
+          <div className="mt-3 space-y-2.5 rounded-2xl border border-coral/25 bg-coral-soft/55 p-3">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={preparedImage.thumbnailDataUrl}
+                alt="Leke önizleme"
+                className="h-14 w-14 rounded-xl object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-coral-dark">
+                  Leke fotoğrafı hazır!
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  Aşağıdan seçim yapmana gerek yok, tek dokunuşla hemen analiz edebilirsin.
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              disabled={isAnalyzing}
+              onClick={handleAnalyze}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-coral py-3 text-xs font-bold text-white shadow-sm transition hover:bg-coral-dark active:scale-[0.99] disabled:opacity-60"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Fotoğraf İnceleniyor...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  Fotoğraftan Hemen Analiz Et
+                </>
+              )}
+            </button>
           </div>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -427,7 +448,7 @@ export function StainRescuePanel() {
                 triggerHaptic(12);
                 cameraInputRef.current?.click();
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-sage/10 py-2.5 text-xs font-bold text-sage transition hover:bg-sage/15"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-coral/12 py-2.5 text-xs font-bold text-coral-dark transition hover:bg-coral/20"
             >
               <Camera className="h-4 w-4" />
               {isCompressing ? "Hazırlanıyor..." : "Kamerayla Çek"}
@@ -450,7 +471,12 @@ export function StainRescuePanel() {
 
       {/* 1. Ne Döküldü? */}
       <div className="glass-card rounded-[24px] border border-white/80 p-4 space-y-3">
-        <p className="text-xs font-bold text-ink">1. Ne döküldü?</p>
+        <p className="text-xs font-bold text-ink">
+          1. Ne döküldü?{" "}
+          {preparedImage && (
+            <span className="font-normal text-ink-subtle">(isteğe bağlı)</span>
+          )}
+        </p>
         <div className="flex flex-wrap gap-1.5">
           {STAIN_PRESETS.map((s) => {
             const active = !customStain.trim() && selectedStain === s.label;
@@ -460,7 +486,7 @@ export function StainRescuePanel() {
                 type="button"
                 onClick={() => {
                   triggerHaptic(8);
-                  setSelectedStain(s.label);
+                  setSelectedStain((prev) => (prev === s.label ? "" : s.label));
                   setCustomStain("");
                 }}
                 className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
@@ -487,7 +513,10 @@ export function StainRescuePanel() {
       {/* 2. Kumaş Türü & Renk */}
       <div className="glass-card rounded-[24px] border border-white/80 p-4 space-y-3.5">
         <div>
-          <p className="text-xs font-bold text-ink">2. Hangi kumaşta?</p>
+          <p className="text-xs font-bold text-ink">
+            2. Hangi kumaşta?{" "}
+            <span className="font-normal text-ink-subtle">(isteğe bağlı)</span>
+          </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {FABRIC_PRESETS.map((f) => {
               const active = selectedFabric === f.label;
@@ -497,7 +526,9 @@ export function StainRescuePanel() {
                   type="button"
                   onClick={() => {
                     triggerHaptic(8);
-                    setSelectedFabric(f.label);
+                    setSelectedFabric((prev) =>
+                      prev === f.label ? "" : f.label
+                    );
                   }}
                   className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                     active
@@ -514,7 +545,10 @@ export function StainRescuePanel() {
         </div>
 
         <div>
-          <p className="text-xs font-bold text-ink">3. Kıyafetin rengi & zamanı</p>
+          <p className="text-xs font-bold text-ink">
+            3. Kıyafetin rengi &amp; zamanı{" "}
+            <span className="font-normal text-ink-subtle">(isteğe bağlı)</span>
+          </p>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {COLOR_PRESETS.map((c) => {
               const active = selectedColor === c.id;
@@ -524,7 +558,7 @@ export function StainRescuePanel() {
                   type="button"
                   onClick={() => {
                     triggerHaptic(8);
-                    setSelectedColor(c.id);
+                    setSelectedColor((prev) => (prev === c.id ? "" : c.id));
                   }}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                     active
@@ -545,7 +579,9 @@ export function StainRescuePanel() {
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             <button
               type="button"
-              onClick={() => setStainAge("fresh")}
+              onClick={() =>
+                setStainAge((prev) => (prev === "fresh" ? null : "fresh"))
+              }
               className={`rounded-xl border py-2 text-xs font-semibold transition ${
                 stainAge === "fresh"
                   ? "border-coral bg-coral-soft text-coral-dark"
@@ -556,7 +592,9 @@ export function StainRescuePanel() {
             </button>
             <button
               type="button"
-              onClick={() => setStainAge("dried")}
+              onClick={() =>
+                setStainAge((prev) => (prev === "dried" ? null : "dried"))
+              }
               className={`rounded-xl border py-2 text-xs font-semibold transition ${
                 stainAge === "dried"
                   ? "border-coral bg-coral-soft text-coral-dark"
