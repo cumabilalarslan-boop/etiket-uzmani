@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { BookOpen, Clock, ScanLine, Sparkles } from "lucide-react";
+import { BookOpen, Clock, Home, ScanLine, Sparkles } from "lucide-react";
 import { useStudioTheme } from "@/components/theme/ThemeContext";
 import { triggerHaptic } from "@/lib/haptics";
 
 const NAV_ITEMS = [
+  { href: "/tanitim", label: "Anasayfa", icon: Home },
   { href: "/", label: "Tara", icon: ScanLine },
   { href: "/care", label: "Bakım", icon: Sparkles },
-  { href: "/history", label: "Geçmişim", icon: Clock },
+  { href: "/history", label: "Geçmiş", icon: Clock },
   { href: "/guide", label: "Rehber", icon: BookOpen },
 ] as const;
 
@@ -22,9 +23,9 @@ export function BottomNav() {
     <nav
       aria-label="Ana gezinme"
       style={{ backgroundColor: theme.chromeBg }}
-      className="shrink-0 z-40 w-full border-t border-white/10 px-3 pt-2 pb-safe backdrop-blur-lg transition-colors duration-300"
+      className="shrink-0 z-40 w-full border-t border-white/10 px-2 pt-2 pb-safe backdrop-blur-lg transition-colors duration-300"
     >
-      <ul className="grid grid-cols-4 gap-1.5">
+      <ul className="grid grid-cols-5 gap-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -35,7 +36,7 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 onClick={() => triggerHaptic(12)}
-                className={`relative isolate flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[11px] font-semibold transition-colors ${
+                className={`relative isolate flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-semibold transition-colors ${
                   isActive ? "text-white" : "text-cream/65 hover:text-cream"
                 }`}
               >
@@ -48,10 +49,10 @@ export function BottomNav() {
                   />
                 )}
                 <Icon
-                  className="h-5 w-5"
+                  className="h-[19px] w-[19px]"
                   strokeWidth={isActive ? 2.25 : 1.75}
                 />
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </Link>
             </li>
           );

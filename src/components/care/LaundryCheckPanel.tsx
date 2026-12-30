@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
+  ArrowLeft,
   Camera,
   CheckCircle2,
   ChevronDown,
@@ -185,6 +186,15 @@ export function LaundryCheckPanel() {
         animate={{ opacity: 1, y: 0 }}
         className="space-y-4"
       >
+        <button
+          type="button"
+          onClick={handleReset}
+          className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-surface px-3 py-1.5 text-xs font-bold text-ink shadow-2xs transition hover:bg-cream active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Geri Dön</span>
+        </button>
+
         {/* Ana Karar Kartı */}
         <div className="glass-card rounded-[26px] border border-white/80 p-5 shadow-sm">
           <span

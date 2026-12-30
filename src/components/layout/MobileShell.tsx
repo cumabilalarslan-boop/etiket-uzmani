@@ -8,6 +8,7 @@ import { ThemePickerModal } from "@/components/theme/ThemePickerModal";
 import { TopBar } from "./TopBar";
 import { BottomNav } from "./BottomNav";
 import { SplashScreen } from "./SplashScreen";
+import { NavigationHistoryProvider } from "./NavigationHistoryContext";
 import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
 
 function ThemedShellInner({ children }: { children: ReactNode }) {
@@ -38,7 +39,9 @@ export function MobileShell({ children }: { children: ReactNode }) {
     <AuthProvider>
       <ThemeProvider>
         <ProModalProvider>
-          <ThemedShellInner>{children}</ThemedShellInner>
+          <NavigationHistoryProvider>
+            <ThemedShellInner>{children}</ThemedShellInner>
+          </NavigationHistoryProvider>
         </ProModalProvider>
       </ThemeProvider>
     </AuthProvider>

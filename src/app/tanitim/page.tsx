@@ -47,41 +47,6 @@ const WHY_CARDS = [
   },
 ];
 
-const FEATURE_CARDS = [
-  {
-    href: "/",
-    icon: Camera,
-    badge: "Mağazada",
-    badgeTone: "bg-sage-soft text-sage-dark",
-    title: "Etiket Fotoğrafı Analizi",
-    desc: "İç etiketi çek: kumaş puanı, lif dağılımı, F/P değerlendirmesi ve makine ayarı anında gelsin.",
-  },
-  {
-    href: "/",
-    icon: Link2,
-    badge: "Online",
-    badgeTone: "bg-denim-soft text-denim",
-    title: "Online Ürün Linki",
-    desc: "E-ticaret linkini veya kumaş metnini yapıştır; sipariş vermeden kumaş kalitesini öğren.",
-  },
-  {
-    href: "/care",
-    icon: Droplets,
-    badge: "Evde Acil",
-    badgeTone: "bg-coral-soft text-coral-dark",
-    title: "Leke Acil Servisi",
-    desc: "Sadece lekenin fotoğrafını çek: ilk 30 sn, Sakın Yapma uyarıları ve ev malzemeleriyle çıkarma planı.",
-  },
-  {
-    href: "/care",
-    icon: WashingMachine,
-    badge: "Çamaşır",
-    badgeTone: "bg-emerald-soft text-emerald-brand",
-    title: "Birlikte Yıkanır mı?",
-    desc: "Çamaşır sepetini çek veya parçaları ekle: renk akması ve çekme olmadan otomatik makine gruplaması.",
-  },
-];
-
 const DEMO_VIDEOS = [
   {
     id: "xray",
@@ -298,54 +263,190 @@ export default function ShowcaseLandingPage() {
         </div>
       </section>
 
-      {/* 4. Neler Yapabilirsin? (4 Araç) */}
-      <section className="space-y-2.5">
+      {/* 4. Uygulama İçindeki Araçlar — Görsel Özetler */}
+      <section className="space-y-3">
         <div className="px-1">
           <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-sage">
-            Uygulama İçinde Neler Var?
+            Uygulama İçinde Neler Yapılıyor?
           </p>
           <h2 className="mt-0.5 font-serif text-lg font-semibold text-ink">
-            Tek uygulamada 4 günlük araç
+            Görsel özetle 5 akıllı araç
           </h2>
         </div>
 
+        {/* Kart 1: Etiket & Online Link Analizi Görsel Önizleme */}
+        <Link
+          href="/"
+          onClick={() => triggerHaptic(10)}
+          className="glass-card group block overflow-hidden rounded-[24px] border border-white/80 p-4 shadow-xs transition hover:border-sage/45 active:scale-[0.99]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-2.5 py-1 text-[10px] font-extrabold text-sage-dark">
+              <Camera className="h-3.5 w-3.5" />
+              <span>Etiket Tara &amp; Online Link</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sage">
+              Dene <ArrowRight className="h-3 w-3" />
+            </span>
+          </div>
+
+          <h3 className="mt-2 font-serif text-base font-semibold text-ink">
+            3 saniyede kalite puanı + lif grafiği
+          </h3>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Mağazada fotoğraf çek veya online ürün linkini yapıştır; kumaş oranını, F/P kararını ve makine ayarını anında gör.
+          </p>
+
+          {/* Mini Görsel Önizleme Kutusu */}
+          <div className="mt-3 rounded-2xl border border-border-soft bg-cream/90 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-ink">
+                Kaşmir Karışımlı Kaban
+              </span>
+              <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-[10px] font-extrabold text-emerald-brand">
+                8.8 / 10 · Alınabilir
+              </span>
+            </div>
+            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-linen">
+              <div className="h-full w-[80%] bg-sage" />
+              <div className="h-full w-[20%] bg-amber" />
+            </div>
+            <div className="flex items-center justify-between text-[10.5px] font-semibold text-ink-muted">
+              <span>%80 Yün · %20 Kaşmir</span>
+              <span className="text-sage-dark">30°C Yünlü · Sererek Kurut</span>
+            </div>
+          </div>
+        </Link>
+
+        {/* Kart 2: Leke Acil Servisi Görsel Önizleme */}
+        <Link
+          href="/care"
+          onClick={() => triggerHaptic(10)}
+          className="glass-card group block overflow-hidden rounded-[24px] border border-white/80 p-4 shadow-xs transition hover:border-coral/45 active:scale-[0.99]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-coral-soft px-2.5 py-1 text-[10px] font-extrabold text-coral-dark">
+              <Droplets className="h-3.5 w-3.5" />
+              <span>Leke Acil Servisi</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-coral-dark">
+              Aç <ArrowRight className="h-3 w-3" />
+            </span>
+          </div>
+
+          <h3 className="mt-2 font-serif text-base font-semibold text-ink">
+            Tek fotoğrafla kumaşı yakmadan leke çıkar
+          </h3>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Seçenek seçmeden sadece lekeyi çek: ilk 30 saniye hamlesi, Sakın Yapma uyarıları ve ev malzemeleriyle adım adım plan.
+          </p>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[10.5px]">
+            <div className="rounded-xl border border-terracotta/25 bg-terracotta-soft/85 p-2.5">
+              <span className="block font-extrabold uppercase text-terracotta">
+                ✕ Sakın Yapma
+              </span>
+              <span className="mt-0.5 block font-medium text-ink">
+                Sıcak su değdirme, çitileme!
+              </span>
+            </div>
+            <div className="rounded-xl border border-sage/20 bg-sage-soft/80 p-2.5">
+              <span className="block font-extrabold uppercase text-sage-dark">
+                ✓ İlk 30 Saniye
+              </span>
+              <span className="mt-0.5 block font-medium text-ink">
+                Soğuk suyla arkadan akıt &amp; tamponla
+              </span>
+            </div>
+          </div>
+        </Link>
+
+        {/* Kart 3: Birlikte Yıkanır mı? Görsel Önizleme */}
+        <Link
+          href="/care"
+          onClick={() => triggerHaptic(10)}
+          className="glass-card group block overflow-hidden rounded-[24px] border border-white/80 p-4 shadow-xs transition hover:border-sage/45 active:scale-[0.99]"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-soft px-2.5 py-1 text-[10px] font-extrabold text-emerald-brand">
+              <WashingMachine className="h-3.5 w-3.5" />
+              <span>Birlikte Yıkanır mı?</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sage">
+              Kontrol Et <ArrowRight className="h-3 w-3" />
+            </span>
+          </div>
+
+          <h3 className="mt-2 font-serif text-base font-semibold text-ink">
+            Çamaşır sepetini çek, renk ve çekme kazasını önle
+          </h3>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Kıyafetleri yan yana fotoğrafla; makine gruplarını, doğru dereceyi ve yumuşatıcı yasağını anında çıkar.
+          </p>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[10.5px]">
+            <div className="rounded-xl border border-border-soft bg-cream p-2.5">
+              <span className="block font-bold text-sage-dark">
+                1. Makine · 40°C
+              </span>
+              <span className="mt-0.5 block text-ink-muted">
+                Beyaz pamuk tişört
+              </span>
+            </div>
+            <div className="rounded-xl border border-border-soft bg-cream p-2.5">
+              <span className="block font-bold text-terracotta">
+                2. Makine · 30°C Hassas
+              </span>
+              <span className="mt-0.5 block text-ink-muted">
+                Yün kazak · Yumuşatıcı yok
+              </span>
+            </div>
+          </div>
+        </Link>
+
+        {/* Kart 4 & 5: Kabin Kıyasla + Kumaş Rehberi kompakt 2'li */}
         <div className="grid grid-cols-2 gap-2.5">
-          {FEATURE_CARDS.map((feat) => {
-            const Icon = feat.icon;
-            return (
-              <Link
-                key={feat.title}
-                href={feat.href}
-                onClick={() => triggerHaptic(10)}
-                className="glass-card group flex flex-col justify-between rounded-[22px] border border-white/80 p-3.5 shadow-2xs transition hover:border-sage/40 active:scale-[0.98]"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-1">
-                    <span
-                      className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${feat.badgeTone}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${feat.badgeTone}`}
-                    >
-                      {feat.badge}
-                    </span>
-                  </div>
-                  <h3 className="mt-2.5 text-xs font-bold leading-snug text-ink">
-                    {feat.title}
-                  </h3>
-                  <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-                    {feat.desc}
-                  </p>
-                </div>
-                <span className="mt-2.5 inline-flex items-center gap-1 text-[10.5px] font-bold text-sage group-hover:translate-x-0.5 transition-transform">
-                  <span>Aç</span>
-                  <ArrowRight className="h-3 w-3" />
-                </span>
-              </Link>
-            );
-          })}
+          <Link
+            href="/history?tab=compare"
+            onClick={() => triggerHaptic(10)}
+            className="glass-card flex flex-col justify-between rounded-[22px] border border-white/80 p-3.5 shadow-2xs transition hover:border-denim/40 active:scale-[0.98]"
+          >
+            <div>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-denim-soft text-denim">
+                <Link2 className="h-4 w-4" />
+              </span>
+              <h3 className="mt-2 text-xs font-bold leading-snug text-ink">
+                Kabin Modu (VS)
+              </h3>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                İki kıyafeti yan yana koy, hangisi fiyatını daha çok hak ediyor anında gör.
+              </p>
+            </div>
+            <span className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-bold text-denim">
+              Kıyasla <ArrowRight className="h-3 w-3" />
+            </span>
+          </Link>
+
+          <Link
+            href="/guide"
+            onClick={() => triggerHaptic(10)}
+            className="glass-card flex flex-col justify-between rounded-[22px] border border-white/80 p-3.5 shadow-2xs transition hover:border-amber/40 active:scale-[0.98]"
+          >
+            <div>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-soft text-amber">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <h3 className="mt-2 text-xs font-bold leading-snug text-ink">
+                24 Kumaş Rehberi
+              </h3>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                Pamuktan kaşmire, viskondan elastana tüm liflerin artıları ve bakım sırları.
+              </p>
+            </div>
+            <span className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-bold text-amber">
+              İncele <ArrowRight className="h-3 w-3" />
+            </span>
+          </Link>
         </div>
       </section>
 

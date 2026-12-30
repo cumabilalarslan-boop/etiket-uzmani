@@ -2,7 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ExternalLink, Globe, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ExternalLink,
+  Globe,
+  RotateCcw,
+} from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
 import { triggerHaptic } from "@/lib/haptics";
@@ -49,6 +55,20 @@ export function AnalysisResultView({
 
   return (
     <div className="space-y-3.5">
+      {onScanAnother && (
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(10);
+            onScanAnother();
+          }}
+          className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-surface px-3 py-1.5 text-xs font-bold text-ink shadow-2xs transition hover:bg-cream active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Geri Dön</span>
+        </button>
+      )}
+
       {/* Online ürün linkinden analiz edildiyse kaynak şeridi */}
       {sourceUrl && (
         <a
