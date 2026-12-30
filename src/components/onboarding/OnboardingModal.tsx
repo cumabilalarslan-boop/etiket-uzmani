@@ -33,7 +33,6 @@ export function openOnboardingTour() {
 interface SlideItem {
   badge: string;
   title: string;
-  description: string;
   highlights: Array<{ icon: typeof Camera; text: string }>;
   accentBg: string;
   accentText: string;
@@ -41,43 +40,37 @@ interface SlideItem {
 
 const SLIDES: SlideItem[] = [
   {
-    badge: "1 / 3 · Mağaza & Online",
-    title: "3 saniyede etiketin arkasındaki gerçeği gör",
-    description:
-      "Kıyafet etiketinin fotoğrafını çek veya online mağaza linkini yapıştır. Kumaşın terletip terletmeyeceğini, tüylenme riskini ve fiyatını hak edip etmediğini anında öğren.",
+    badge: "1 / 3 · Alışveriş",
+    title: "3 saniyede kaliteyi gör",
     highlights: [
-      { icon: Camera, text: "Mağazada kamerayla tek çekimde kalite puanı" },
-      { icon: Link2, text: "Online alışverişte ürün linki veya metniyle analiz" },
-      { icon: ScanLine, text: "Yıkama sembolleri ve doğru makine ayarı" },
+      { icon: Camera, text: "Etiketi çek → anında puan" },
+      { icon: Link2, text: "Ürün linki yapıştır → F/P kararı" },
+      { icon: ScanLine, text: "Doğru makine & ütü ayarı" },
     ],
     accentBg: "from-[#164237] to-[#1D5B4C]",
     accentText: "text-[#6EE7B7]",
   },
   {
-    badge: "2 / 3 · Evde Acil Bakım",
-    title: "Sadece fotoğraf çek: leke çıkar, makine kazasını önle",
-    description:
-      "Alt menüdeki Bakım sekmesinde seçeneklerle uğraşmadan tek fotoğraftan yardım al. Kumaşa zarar vermeden leke çıkar, kıyafetlerin birlikte yıkanıp yıkanmayacağını kontrol et.",
+    badge: "2 / 3 · Evde Bakım",
+    title: "Tek fotoğrafla acil çözüm",
     highlights: [
-      { icon: Droplets, text: "Leke Acil: İlk 30 sn + Sakın Yapma uyarıları" },
-      { icon: WashingMachine, text: "Birlikte Yıkanır mı?: Otomatik makine gruplaması" },
-      { icon: Sparkles, text: "Hiçbir seçenek seçmeden tek fotoğraftan anında sonuç" },
+      { icon: Droplets, text: "Leke Acil: kumaşı yakmadan çıkar" },
+      { icon: WashingMachine, text: "Çamaşır: birlikte yıkanır mı?" },
+      { icon: Sparkles, text: "Seçenek seçmeden fotoğraftan analiz" },
     ],
     accentBg: "from-[#B93F27] to-[#D95338]",
     accentText: "text-[#FDE68A]",
   },
   {
-    badge: "3 / 3 · Güvenilir & Sade",
-    title: "Tekstil mühendisi doğruluğu, herkesin anlayacağı dil",
-    description:
-      "Karmaşık teknik terimler yok — mutfakta, çamaşır makinesinin başında veya mağazada 3 saniyede uygulayabileceğin net, güvenilir öneriler.",
+    badge: "3 / 3 · Güvenilir",
+    title: "Mühendis doğruluğu, sade dil",
     highlights: [
       {
         icon: CheckCircle2,
-        text: `${APP_CONFIG.expert.fullName} · ${APP_CONFIG.expert.title} kriterleriyle`,
+        text: `${APP_CONFIG.expert.fullName} · ${APP_CONFIG.expert.title}`,
       },
-      { icon: CheckCircle2, text: "İstersen her sonuçta 'Neden böyle?' tekstil notu" },
-      { icon: CheckCircle2, text: "Tarama geçmişi, karşılaştırma ve ücretsiz kullanım" },
+      { icon: CheckCircle2, text: "Sıfır jargon, net günlük öneriler" },
+      { icon: CheckCircle2, text: "Ücretsiz başla, geçmişini sakla" },
     ],
     accentBg: "from-[#1E3A5F] to-[#25446E]",
     accentText: "text-[#93C5FD]",
@@ -212,10 +205,6 @@ export function OnboardingModal() {
                   {current.title}
                 </h2>
               </div>
-
-              <p className="mt-2.5 text-xs leading-relaxed text-white/85">
-                {current.description}
-              </p>
             </div>
 
             {/* Özellik Maddeleri + Alt Kontroller */}

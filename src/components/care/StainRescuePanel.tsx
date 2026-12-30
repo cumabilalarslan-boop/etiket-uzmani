@@ -57,6 +57,7 @@ export function StainRescuePanel() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<StainRescueResult | null>(null);
   const [showEngineerNote, setShowEngineerNote] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -391,15 +392,9 @@ export function StainRescuePanel() {
       {/* Leke Fotoğrafı — Tek Tıkla Analiz */}
       <div className="glass-card rounded-[24px] border border-white/80 p-4">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold text-ink">
-              Lekenin fotoğrafını çek{" "}
-              <span className="font-normal text-ink-subtle">(seçim yapmadan analiz eder)</span>
-            </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
-              Fotoğraf çekersen alttakileri seçmene gerek yok; yoksa aşağıdan seçebilirsin.
-            </p>
-          </div>
+          <p className="font-serif text-base font-semibold text-ink">
+            Lekeyi Çek
+          </p>
           {preparedImage && (
             <button
               type="button"
@@ -422,11 +417,9 @@ export function StainRescuePanel() {
                 className="h-14 w-14 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-coral-dark">
-                  Leke fotoğrafı hazır!
-                </p>
+                <p className="text-xs font-bold text-coral-dark">Hazır</p>
                 <p className="text-[11px] text-ink-muted">
-                  Aşağıdan seçim yapmana gerek yok, tek dokunuşla hemen analiz edebilirsin.
+                  Seçim yapmadan hemen analiz edebilirsin.
                 </p>
               </div>
             </div>
@@ -439,12 +432,12 @@ export function StainRescuePanel() {
               {isAnalyzing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Fotoğraf İnceleniyor...
+                  Analiz Ediliyor...
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  Fotoğraftan Hemen Analiz Et
+                  Fotoğraftan Analiz Et
                 </>
               )}
             </button>
@@ -458,10 +451,10 @@ export function StainRescuePanel() {
                 triggerHaptic(12);
                 cameraInputRef.current?.click();
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-coral/12 py-2.5 text-xs font-bold text-coral-dark transition hover:bg-coral/20"
+              className="flex items-center justify-center gap-1.5 rounded-2xl bg-coral py-3 text-xs font-bold text-white shadow-xs transition hover:bg-coral-dark"
             >
               <Camera className="h-4 w-4" />
-              {isCompressing ? "Hazırlanıyor..." : "Kamerayla Çek"}
+              {isCompressing ? "Hazırlanıyor..." : "Kamera"}
             </button>
             <button
               type="button"
@@ -470,24 +463,29 @@ export function StainRescuePanel() {
                 triggerHaptic(12);
                 galleryInputRef.current?.click();
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-border-soft bg-surface py-2.5 text-xs font-semibold text-ink transition hover:bg-cream"
+              className="flex items-center justify-center gap-1.5 rounded-2xl border border-border-soft bg-surface py-3 text-xs font-bold text-ink transition hover:bg-cream"
             >
               <ImagePlus className="h-4 w-4" />
-              Galeriden Seç
+              Galeri
             </button>
           </div>
         )}
       </div>
 
-      {/* 1. Ne Döküldü? */}
-      <div className="glass-card rounded-[24px] border border-white/80 p-4 space-y-3">
-        <p className="text-xs font-bold text-ink">
-          1. Ne döküldü?{" "}
-          {preparedImage && (
-            <span className="font-normal text-ink-subtle">(isteğe bağlı)</span>
+      {/* Hızlı Leke Seçimi (Tek Satır Kaydırılabilir) */}
+      <div className="glass-card rounded-[22px] border border-white/80 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold text-ink-muted">
+            Veya Leke Seç
+          </span>
+          {(selectedStain || customStain.trim()) && (
+            <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[10px] font-bold text-coral-dark">
+              {customStain.trim() || selectedStain}
+            </span>
           )}
-        </p>
-        <div className="flex flex-wrap gap-1.5">
+        </div>
+
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           {STAIN_PRESETS.map((s) => {
             const active = !customStain.trim() && selectedStain === s.label;
             return (
@@ -499,7 +497,7 @@ export function StainRescuePanel() {
                   setSelectedStain((prev) => (prev === s.label ? "" : s.label));
                   setCustomStain("");
                 }}
-                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   active
                     ? "border-coral bg-coral text-white shadow-xs"
                     : "border-border-soft bg-surface text-ink hover:bg-cream"
@@ -511,110 +509,130 @@ export function StainRescuePanel() {
             );
           })}
         </div>
+
         <input
           type="text"
           value={customStain}
           onChange={(e) => setCustomStain(e.target.value)}
-          placeholder="Listede yoksa yaz (örn: vişne suyu, pas, mum, ketçap...)"
-          className="w-full rounded-xl border border-border-soft bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+          placeholder="Başka leke yaz (vişne, pas, mum...)"
+          className="w-full rounded-xl border border-border-soft bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
         />
       </div>
 
-      {/* 2. Kumaş Türü & Renk */}
-      <div className="glass-card rounded-[24px] border border-white/80 p-4 space-y-3.5">
-        <div>
-          <p className="text-xs font-bold text-ink">
-            2. Hangi kumaşta?{" "}
-            <span className="font-normal text-ink-subtle">(isteğe bağlı)</span>
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {FABRIC_PRESETS.map((f) => {
-              const active = selectedFabric === f.label;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic(8);
-                    setSelectedFabric((prev) =>
-                      prev === f.label ? "" : f.label
-                    );
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? "border-sage bg-sage text-cream shadow-xs"
-                      : "border-border-soft bg-surface text-ink hover:bg-cream"
-                  }`}
-                >
-                  <span>{f.emoji}</span>
-                  <span>{f.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {/* Aşamalı Açılım: Opsiyonel Kumaş, Renk & Süre */}
+      <div className="glass-card overflow-hidden rounded-[20px] border border-white/80 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(8);
+            setShowDetails((prev) => !prev);
+          }}
+          className="flex w-full items-center justify-between gap-2 px-3.5 py-3 text-left"
+        >
+          <span className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <span>Kumaş, Renk &amp; Süre</span>
+            <span className="text-[10.5px] font-normal text-ink-subtle">
+              (opsiyonel)
+            </span>
+            {(selectedFabric || selectedColor || stainAge) && (
+              <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[10px] font-bold text-sage">
+                {[selectedFabric, selectedColor].filter(Boolean).join(" · ") ||
+                  "Seçili"}
+              </span>
+            )}
+          </span>
+          {showDetails ? (
+            <ChevronUp className="h-4 w-4 text-ink-subtle" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-ink-subtle" />
+          )}
+        </button>
 
-        <div>
-          <p className="text-xs font-bold text-ink">
-            3. Kıyafetin rengi &amp; zamanı{" "}
-            <span className="font-normal text-ink-subtle">(isteğe bağlı)</span>
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            {COLOR_PRESETS.map((c) => {
-              const active = selectedColor === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic(8);
-                    setSelectedColor((prev) => (prev === c.id ? "" : c.id));
-                  }}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                    active
-                      ? "border-sage bg-sage-soft text-sage-dark"
-                      : "border-border-soft bg-surface text-ink"
-                  }`}
-                >
-                  <span
-                    className="h-3.5 w-3.5 rounded-full border border-black/15"
-                    style={{ backgroundColor: c.dot }}
-                  />
-                  <span>{c.label}</span>
-                </button>
-              );
-            })}
-          </div>
+        {showDetails && (
+          <div className="space-y-3 border-t border-border-soft/70 p-3.5">
+            <div className="flex flex-wrap gap-1.5">
+              {FABRIC_PRESETS.map((f) => {
+                const active = selectedFabric === f.label;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      setSelectedFabric((prev) =>
+                        prev === f.label ? "" : f.label
+                      );
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? "border-sage bg-sage text-cream"
+                        : "border-border-soft bg-surface text-ink"
+                    }`}
+                  >
+                    <span>{f.emoji}</span>
+                    <span>{f.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                setStainAge((prev) => (prev === "fresh" ? null : "fresh"))
-              }
-              className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                stainAge === "fresh"
-                  ? "border-coral bg-coral-soft text-coral-dark"
-                  : "border-border-soft bg-surface text-ink-muted"
-              }`}
-            >
-              ⏱ Az önce oldu (Taze)
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setStainAge((prev) => (prev === "dried" ? null : "dried"))
-              }
-              className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                stainAge === "dried"
-                  ? "border-coral bg-coral-soft text-coral-dark"
-                  : "border-border-soft bg-surface text-ink-muted"
-              }`}
-            >
-              🕰 Kurumuş / Beklemiş
-            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              {COLOR_PRESETS.map((c) => {
+                const active = selectedColor === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      setSelectedColor((prev) => (prev === c.id ? "" : c.id));
+                    }}
+                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      active
+                        ? "border-sage bg-sage-soft text-sage-dark"
+                        : "border-border-soft bg-surface text-ink"
+                    }`}
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full border border-black/15"
+                      style={{ backgroundColor: c.dot }}
+                    />
+                    <span>{c.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setStainAge((prev) => (prev === "fresh" ? null : "fresh"))
+                }
+                className={`rounded-xl border py-1.5 text-[11px] font-semibold transition ${
+                  stainAge === "fresh"
+                    ? "border-coral bg-coral-soft text-coral-dark"
+                    : "border-border-soft bg-surface text-ink-muted"
+                }`}
+              >
+                ⏱ Taze
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setStainAge((prev) => (prev === "dried" ? null : "dried"))
+                }
+                className={`rounded-xl border py-1.5 text-[11px] font-semibold transition ${
+                  stainAge === "dried"
+                    ? "border-coral bg-coral-soft text-coral-dark"
+                    : "border-border-soft bg-surface text-ink-muted"
+                }`}
+              >
+                🕰 Kurumuş
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {errorMsg && (

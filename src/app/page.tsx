@@ -9,14 +9,14 @@ import {
   BookmarkPlus,
   Camera,
   Check,
+  ChevronDown,
   ChevronRight,
   ExternalLink,
   FlaskConical,
   HelpCircle,
   Link2,
-  Palette,
-  PlayCircle,
   Scale,
+  SlidersHorizontal,
   Sparkles,
   Tag,
   X,
@@ -45,7 +45,6 @@ import {
 import { ScannerLoading } from "@/components/scan/ScannerLoading";
 import { EdgeCaseAlert } from "@/components/scan/EdgeCaseAlert";
 import { AnalysisResultView } from "@/components/result/AnalysisResultView";
-import { DisclaimerCard } from "@/components/legal/DisclaimerCard";
 import { EngineerAvatar } from "@/components/brand/EngineerAvatar";
 import type {
   AnalyzeLabelRequest,
@@ -87,7 +86,7 @@ export default function ScanHomePage() {
     standaloneUrl,
     signInWithGoogle,
   } = useAuth();
-  const { theme, openThemePicker } = useStudioTheme();
+  const { theme } = useStudioTheme();
   const { hasCredits, consumeCredit } = useQuota();
   const { openProModal } = useProModal();
   const { selected: sensitivities, toggleSensitivity } = useSensitivities();
@@ -96,6 +95,7 @@ export default function ScanHomePage() {
   const [selectedCategory, setSelectedCategory] =
     useState<GarmentCategoryId>("tshirt_shirt");
   const [priceInput, setPriceInput] = useState("");
+  const [showOptionalFilters, setShowOptionalFilters] = useState(false);
   const [productUrl, setProductUrl] = useState("");
   const [pastedFabricText, setPastedFabricText] = useState("");
   const [showManualPaste, setShowManualPaste] = useState(false);
@@ -571,86 +571,41 @@ export default function ScanHomePage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="space-y-4"
+          className="space-y-3"
         >
+          {/* Kompakt 1 Satırlık Başlık Şeridi */}
           {!preparedImage && (
             <section
-              className={`relative overflow-hidden rounded-[26px] bg-gradient-to-br ${theme.heroGradient} p-5 text-cream shadow-[0_14px_30px_-14px_rgba(22,39,34,0.65)] transition-all duration-500`}
+              className={`relative overflow-hidden rounded-[22px] bg-gradient-to-br ${theme.heroGradient} px-4 py-3 text-cream shadow-sm`}
             >
-              <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[#D95338]/25 blur-2xl" />
-              <div className="pointer-events-none absolute -bottom-10 left-8 h-28 w-28 rounded-full bg-[#E09F3E]/25 blur-2xl" />
-              <div className="relative space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F7D794]">
-                    <Sparkles className="h-3 w-3" strokeWidth={1.9} />
-                    <span>
-                      {theme.id === "newyear"
-                        ? "Yılbaşı Özel · Label Hunter"
-                        : "Label Hunter Studio"}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(12);
-                      openThemePicker();
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-white/25"
-                  >
-                    <Palette className="h-3 w-3" strokeWidth={1.85} />
-                    <span>{theme.label}</span>
-                  </button>
-                </div>
-
-                <h1 className="font-serif text-[23px] font-semibold leading-[1.18] tracking-tight text-white">
-                  {theme.id === "newyear"
-                    ? "Yılbaşı alışverişinde etiketi okut, gerçek kaliteyi yakala."
-                    : "Etiketi okut veya ürün linkini yapıştır."}
-                </h1>
-                <p className="text-xs leading-relaxed text-cream/85">
-                  {!user && remainingGuestScans > 0
-                    ? `Üye olmadan ${remainingGuestScans} ücretsiz analiz hakkın hazır — kategorini seç ve başla.`
-                    : "Mağazada kamera ile, online alışverişte ürün linki ile kumaş kalitesini 3 saniyede gör."}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-3 backdrop-blur-sm">
-                    <EngineerAvatar size="xs" showVerified />
-                    <span className="text-[10.5px] font-semibold text-white">
-                      {APP_CONFIG.expert.analysisLabel}
-                      <span className="font-normal text-cream/75">
-                        {" "}· {APP_CONFIG.expert.fullName}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic(10);
-                        openOnboardingTour();
-                      }}
-                      className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-white/25"
-                    >
-                      <HelpCircle className="h-3 w-3" />
-                      <span>Nasıl Çalışır?</span>
-                    </button>
-                    <Link
-                      href="/tanitim"
-                      onClick={() => triggerHaptic(10)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#F7D794]/20 px-2.5 py-1 text-[10px] font-semibold text-[#F7D794] transition hover:bg-[#F7D794]/30"
-                    >
-                      <PlayCircle className="h-3 w-3" />
-                      <span>Keşfet</span>
-                    </Link>
+              <div className="relative flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <EngineerAvatar size="sm" showVerified />
+                  <div className="min-w-0">
+                    <h1 className="truncate font-serif text-[17px] font-semibold leading-tight text-white">
+                      Etiketi okut, gerçeği gör
+                    </h1>
+                    <p className="truncate text-[10.5px] text-cream/80">
+                      {APP_CONFIG.expert.analysisLabel} · {APP_CONFIG.expert.fullName}
+                    </p>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(10);
+                    openOnboardingTour();
+                  }}
+                  aria-label="Nasıl çalışır?"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                >
+                  <HelpCircle className="h-4 w-4" />
+                </button>
               </div>
             </section>
           )}
 
-          {/* Giriş Modu Seçici: Etiket Fotoğrafı | Ürün Linki */}
+          {/* Giriş Modu Seçici: Fotoğraf | Link */}
           {!preparedImage && (
             <div className="glass-card grid grid-cols-2 gap-1.5 rounded-2xl border border-white/80 p-1 shadow-xs">
               <button
@@ -667,7 +622,7 @@ export default function ScanHomePage() {
                 }`}
               >
                 <Camera className="h-4 w-4" strokeWidth={1.9} />
-                <span>Etiket Fotoğrafı</span>
+                <span>Fotoğraf</span>
               </button>
               <button
                 type="button"
@@ -683,7 +638,7 @@ export default function ScanHomePage() {
                 }`}
               >
                 <Link2 className="h-4 w-4" strokeWidth={1.9} />
-                <span>Online Ürün Linki</span>
+                <span>Ürün Linki</span>
               </button>
             </div>
           )}
@@ -702,7 +657,7 @@ export default function ScanHomePage() {
                   className="inline-flex items-center gap-1.5 font-semibold text-sage underline underline-offset-4"
                 >
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.85} />
-                  <span>Open in Browser to Sign In</span>
+                  <span>Tarayıcıda Aç</span>
                 </a>
               )}
             </div>
@@ -764,117 +719,125 @@ export default function ScanHomePage() {
               triggerHaptic(10);
               setSelectedCategory(cat);
             }}
-            compact={Boolean(preparedImage)}
           />
 
-          {/* Opsiyonel Fiyat (F/P Dedektörü) + Kişisel Hassasiyet Profili */}
-          <div className="glass-card space-y-3.5 rounded-[24px] border border-white/80 p-4 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-soft text-amber">
-                <Tag className="h-4 w-4" strokeWidth={1.85} />
-              </div>
-              <div className="relative flex-1">
-                <label htmlFor="label-hunter-price-tl" className="sr-only">
-                  Ürün Fiyatı (TL)
-                </label>
-                <input
-                  id="label-hunter-price-tl"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={10000000}
-                  value={priceInput}
-                  onChange={(e) => setPriceInput(e.target.value)}
-                  placeholder="Ürün Fiyatı TL (opsiyonel — F/P analizi için)"
-                  className="w-full rounded-xl border border-border-soft bg-white py-2 pl-3 pr-8 text-xs font-medium text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
-                />
-                {priceInput && (
-                  <button
-                    type="button"
-                    onClick={() => setPriceInput("")}
-                    aria-label="Fiyatı temizle"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-ink-subtle hover:bg-linen hover:text-ink"
-                  >
-                    <X className="h-3.5 w-3.5" strokeWidth={2} />
-                  </button>
+          {/* Aşamalı Açılım: Opsiyonel Fiyat & Hassasiyet */}
+          <div className="glass-card overflow-hidden rounded-[20px] border border-white/80 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                setShowOptionalFilters((prev) => !prev);
+              }}
+              className="flex w-full items-center justify-between gap-2 px-3.5 py-3 text-left"
+            >
+              <span className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-sage" />
+                <span>Fiyat &amp; Hassasiyet</span>
+                {(priceInput || sensitivities.length > 0) && (
+                  <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[10px] font-bold text-sage">
+                    {[
+                      priceInput ? `${priceInput} TL` : null,
+                      sensitivities.length > 0
+                        ? `${sensitivities.length} seçili`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 )}
-              </div>
-            </div>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 text-ink-subtle transition-transform ${
+                  showOptionalFilters ? "rotate-180" : ""
+                }`}
+              />
+            </button>
 
-            <SensitivityChips
-              selected={sensitivities}
-              onToggle={toggleSensitivity}
-            />
+            {showOptionalFilters && (
+              <div className="space-y-3 border-t border-border-soft/70 px-3.5 pb-3.5 pt-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-soft text-amber">
+                    <Tag className="h-4 w-4" strokeWidth={1.85} />
+                  </div>
+                  <div className="relative flex-1">
+                    <label htmlFor="label-hunter-price-tl" className="sr-only">
+                      Ürün Fiyatı (TL)
+                    </label>
+                    <input
+                      id="label-hunter-price-tl"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={10000000}
+                      value={priceInput}
+                      onChange={(e) => setPriceInput(e.target.value)}
+                      placeholder="Fiyat (TL) — opsiyonel"
+                      className="w-full rounded-xl border border-border-soft bg-white py-2 pl-3 pr-8 text-xs font-medium text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+                    />
+                    {priceInput && (
+                      <button
+                        type="button"
+                        onClick={() => setPriceInput("")}
+                        aria-label="Fiyatı temizle"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-ink-subtle hover:bg-linen hover:text-ink"
+                      >
+                        <X className="h-3.5 w-3.5" strokeWidth={2} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <SensitivityChips
+                  selected={sensitivities}
+                  onToggle={toggleSensitivity}
+                />
+              </div>
+            )}
           </div>
 
-          {/* Kabin Modu: İki Ürünü Kıyasla (VS) Hızlı Erişim Kartı */}
+          {/* Kompakt Alt Kısayollar: Kabin VS + Hızlı Demo */}
           {!preparedImage && (
-            <Link
-              href="/history?tab=compare"
-              onClick={() => triggerHaptic(12)}
-              className="glass-card flex items-center justify-between gap-3 rounded-[22px] border border-white/80 px-4 py-3.5 shadow-xs transition hover:border-sage/45 active:scale-[0.99]"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-denim-soft text-denim">
-                  <Scale className="h-5 w-5" strokeWidth={1.85} />
-                </div>
-                <div>
-                  <p className="font-serif text-sm font-semibold text-ink">
-                    Kabin Modu: İki Ürünü Kıyasla (VS)
-                  </p>
-                  <p className="text-[11px] text-ink-muted">
-                    İki etiketi arka arkaya okut, hangisi daha kaliteli anında gör.
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-4.5 w-4.5 shrink-0 text-ink-subtle" strokeWidth={1.9} />
-            </Link>
-          )}
-
-          {!preparedImage && (
-            <section className="glass-card space-y-2.5 rounded-[24px] border border-white/80 p-4 shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <FlaskConical className="h-3.5 w-3.5 text-coral" strokeWidth={1.85} />
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink">
-                    Yanında Etiket Yok mu? Hemen Dene
-                  </h2>
-                </div>
-                <span className="text-[10px] font-semibold text-emerald-brand">
-                  Ücretsiz Demo
+            <div className="space-y-2.5">
+              <Link
+                href="/history?tab=compare"
+                onClick={() => triggerHaptic(12)}
+                className="glass-card flex items-center justify-between gap-2 rounded-[20px] border border-white/80 px-3.5 py-3 shadow-2xs transition hover:border-sage/45 active:scale-[0.99]"
+              >
+                <span className="flex items-center gap-2.5 text-xs font-bold text-ink">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-denim-soft text-denim">
+                    <Scale className="h-4 w-4" strokeWidth={1.9} />
+                  </span>
+                  <span>İki Ürünü Kıyasla (VS)</span>
                 </span>
-              </div>
+                <ChevronRight className="h-4 w-4 text-ink-subtle" />
+              </Link>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <span className="flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-ink-subtle">
+                  <FlaskConical className="h-3.5 w-3.5 text-coral" />
+                  Demo:
+                </span>
                 {SAMPLE_LABEL_DEMOS.map((sample) => (
                   <button
                     key={sample.id}
                     type="button"
                     onClick={() => handleRunSampleDemo(sample)}
-                    className="flex flex-col items-start rounded-2xl border border-border-soft bg-white/95 p-3 text-left transition hover:border-coral/50 active:scale-[0.98]"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border-soft bg-surface px-3 py-1.5 text-[11px] font-semibold text-ink shadow-2xs transition hover:border-coral/50 active:scale-95"
                   >
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`h-2 w-2 rounded-full ${
                         sample.badgeTone === "good"
-                          ? "bg-emerald-soft text-emerald-brand"
-                          : "bg-terracotta-soft text-terracotta"
+                          ? "bg-emerald-brand"
+                          : "bg-terracotta"
                       }`}
-                    >
-                      {sample.badgeText}
-                    </span>
-                    <span className="mt-1.5 font-serif text-sm font-semibold text-ink">
-                      {sample.title}
-                    </span>
-                    <span className="mt-0.5 text-[11px] text-ink-muted">
-                      {sample.subtitle}
-                    </span>
+                    />
+                    <span>{sample.title}</span>
                   </button>
                 ))}
               </div>
-            </section>
+            </div>
           )}
-
-          {!preparedImage && <DisclaimerCard variant="compact" />}
         </motion.div>
       )}
     </AnimatePresence>

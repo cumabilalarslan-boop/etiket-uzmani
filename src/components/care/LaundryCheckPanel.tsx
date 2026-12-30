@@ -59,6 +59,7 @@ export function LaundryCheckPanel() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<LaundryCheckResult | null>(null);
   const [showEngineerNote, setShowEngineerNote] = useState(false);
+  const [showCustomForm, setShowCustomForm] = useState(false);
 
   const addItem = (label: string, color: string, fabric: string) => {
     if (items.length >= 8) {
@@ -410,15 +411,9 @@ export function LaundryCheckPanel() {
       {/* Tek Fotoğrafla Sepet Kontrolü */}
       <div className="glass-card rounded-[24px] border border-white/80 p-4">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold text-ink">
-              Kıyafetleri yan yana fotoğrafla{" "}
-              <span className="font-normal text-ink-subtle">(veya aşağıdan seç)</span>
-            </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
-              Renk akması, çekme ve sürtünme riskini tek fotoğraftan çıkarır.
-            </p>
-          </div>
+          <p className="font-serif text-base font-semibold text-ink">
+            Sepeti Fotoğrafla
+          </p>
           {preparedImage && (
             <button
               type="button"
@@ -441,11 +436,9 @@ export function LaundryCheckPanel() {
                 className="h-14 w-14 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-sage-dark">
-                  Fotoğraf hazır!
-                </p>
+                <p className="text-xs font-bold text-sage-dark">Hazır</p>
                 <p className="text-[11px] text-ink-muted">
-                  Aşağıdan seçim yapmana gerek yok, tek dokunuşla hemen analiz edebilirsin.
+                  Seçim yapmadan hemen kontrol edebilirsin.
                 </p>
               </div>
             </div>
@@ -458,12 +451,12 @@ export function LaundryCheckPanel() {
               {isAnalyzing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Fotoğraf İnceleniyor...
+                  İnceleniyor...
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  Fotoğraftan Hemen Kontrol Et
+                  Fotoğraftan Kontrol Et
                 </>
               )}
             </button>
@@ -477,10 +470,10 @@ export function LaundryCheckPanel() {
                 triggerHaptic(12);
                 cameraInputRef.current?.click();
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-sage/10 py-2.5 text-xs font-bold text-sage transition hover:bg-sage/15"
+              className="flex items-center justify-center gap-1.5 rounded-2xl bg-sage py-3 text-xs font-bold text-cream shadow-xs transition hover:bg-sage-dark"
             >
               <Camera className="h-4 w-4" />
-              {isCompressing ? "Hazırlanıyor..." : "Sepeti Çek"}
+              {isCompressing ? "Hazırlanıyor..." : "Kamera"}
             </button>
             <button
               type="button"
@@ -489,10 +482,10 @@ export function LaundryCheckPanel() {
                 triggerHaptic(12);
                 galleryInputRef.current?.click();
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-border-soft bg-surface py-2.5 text-xs font-semibold text-ink transition hover:bg-cream"
+              className="flex items-center justify-center gap-1.5 rounded-2xl border border-border-soft bg-surface py-3 text-xs font-bold text-ink transition hover:bg-cream"
             >
               <ImagePlus className="h-4 w-4" />
-              Galeriden Seç
+              Galeri
             </button>
           </div>
         )}
@@ -500,10 +493,10 @@ export function LaundryCheckPanel() {
 
       {/* Seçilen Sepet */}
       {items.length > 0 && (
-        <div className="glass-card rounded-[24px] border border-sage/30 p-4 space-y-2.5">
+        <div className="glass-card rounded-[22px] border border-sage/30 p-3.5 space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold text-sage-dark">
-              Sepetteki Parçalar ({items.length}/8)
+              Sepet ({items.length}/8)
             </p>
             <button
               type="button"
@@ -523,7 +516,7 @@ export function LaundryCheckPanel() {
                   <p className="truncate text-xs font-bold text-ink">
                     {item.label}
                   </p>
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-[10.5px] text-ink-muted">
                     {item.color}
                     {item.fabric && item.fabric !== "Belirtilmedi"
                       ? ` · ${item.fabric}`
@@ -544,13 +537,11 @@ export function LaundryCheckPanel() {
         </div>
       )}
 
-      {/* Geçmiş Taramalardan 1 Tıkla Ekle */}
+      {/* Geçmişten 1 Tıkla Ekle */}
       {scans.length > 0 && (
-        <div className="glass-card rounded-[24px] border border-white/80 p-4 space-y-2.5">
-          <p className="text-xs font-bold text-ink">
-            Daha önce taradığın kıyafetlerden ekle
-          </p>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="glass-card rounded-[20px] border border-white/80 p-3.5 space-y-2">
+          <p className="text-[11px] font-bold text-ink-muted">Geçmişten Ekle</p>
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
             {scans.slice(0, 6).map((scan) => {
               const catLabel =
                 CATEGORY_MAP[scan.category]?.shortLabel || "Kıyafet";
@@ -569,10 +560,10 @@ export function LaundryCheckPanel() {
                   onClick={() =>
                     addItem(title, "Renkli / Desenli", fabricSummary || catLabel)
                   }
-                  className="flex shrink-0 items-center gap-1.5 rounded-xl border border-sage/25 bg-sage-soft/50 px-3 py-2 text-left text-xs font-semibold text-sage-dark transition hover:bg-sage-soft"
+                  className="flex shrink-0 items-center gap-1 rounded-full border border-sage/25 bg-sage-soft/50 px-3 py-1.5 text-[11px] font-semibold text-sage-dark transition hover:bg-sage-soft"
                 >
-                  <Plus className="h-3.5 w-3.5 shrink-0" />
-                  <span className="max-w-[140px] truncate">{title}</span>
+                  <Plus className="h-3 w-3 shrink-0" />
+                  <span className="max-w-[130px] truncate">{title}</span>
                 </button>
               );
             })}
@@ -580,19 +571,16 @@ export function LaundryCheckPanel() {
         </div>
       )}
 
-      {/* Hızlı Ekle */}
-      <div className="glass-card rounded-[24px] border border-white/80 p-4 space-y-3">
-        <p className="text-xs font-bold text-ink">
-          Tek dokunuşla ekle{" "}
-          <span className="font-normal text-ink-subtle">(en az 2 parça)</span>
-        </p>
-        <div className="flex flex-wrap gap-1.5">
+      {/* Hızlı Ekle (Tek Satır Kaydırılabilir) */}
+      <div className="glass-card rounded-[22px] border border-white/80 p-3.5 space-y-2.5">
+        <p className="text-[11px] font-bold text-ink-muted">Veya Hızlı Ekle</p>
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           {LAUNDRY_QUICK_ITEMS.map((q) => (
             <button
               key={q.label}
               type="button"
               onClick={() => addItem(q.label, q.color, q.fabric)}
-              className="inline-flex items-center gap-1 rounded-full border border-border-soft bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-sage hover:bg-sage-soft/50"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border-soft bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-sage hover:bg-sage-soft/50"
             >
               <span>{q.emoji}</span>
               <span>{q.label}</span>
@@ -601,47 +589,67 @@ export function LaundryCheckPanel() {
           ))}
         </div>
 
-        {/* Özel Parça Ekle */}
-        <div className="space-y-2 border-t border-border-soft/70 pt-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
-            Veya kendi kıyafetini yaz
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="text"
-              value={customLabel}
-              onChange={(e) => setCustomLabel(e.target.value)}
-              placeholder="Kıyafet (örn: Kırmızı elbise)"
-              className="col-span-2 rounded-xl border border-border-soft bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
-            />
-            <select
-              value={customColor}
-              onChange={(e) => setCustomColor(e.target.value)}
-              className="rounded-xl border border-border-soft bg-surface px-2.5 py-2 text-xs font-medium text-ink focus:border-sage focus:outline-none"
-            >
-              {COLOR_PRESETS.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              value={customFabric}
-              onChange={(e) => setCustomFabric(e.target.value)}
-              placeholder="Kumaş (opsiyonel)"
-              className="rounded-xl border border-border-soft bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
-            />
-          </div>
+        {/* Aşamalı Açılım: Özel Kıyafet Yaz */}
+        <div className="border-t border-border-soft/70 pt-2">
           <button
             type="button"
-            disabled={!customLabel.trim()}
-            onClick={handleAddCustom}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sage/30 bg-sage-soft/70 py-2 text-xs font-bold text-sage-dark transition hover:bg-sage-soft disabled:opacity-45"
+            onClick={() => {
+              triggerHaptic(8);
+              setShowCustomForm((prev) => !prev);
+            }}
+            className="flex w-full items-center justify-between py-1 text-xs font-semibold text-sage"
           >
-            <Plus className="h-3.5 w-3.5" />
-            Sepete Ekle
+            <span className="inline-flex items-center gap-1.5">
+              <Plus className="h-3.5 w-3.5" />
+              <span>Listede olmayan kıyafet yaz</span>
+            </span>
+            {showCustomForm ? (
+              <ChevronUp className="h-4 w-4 text-ink-subtle" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-ink-subtle" />
+            )}
           </button>
+
+          {showCustomForm && (
+            <div className="mt-2 space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={customLabel}
+                  onChange={(e) => setCustomLabel(e.target.value)}
+                  placeholder="Kıyafet (örn: Kırmızı elbise)"
+                  className="col-span-2 rounded-xl border border-border-soft bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+                />
+                <select
+                  value={customColor}
+                  onChange={(e) => setCustomColor(e.target.value)}
+                  className="rounded-xl border border-border-soft bg-surface px-2.5 py-2 text-xs font-medium text-ink focus:border-sage focus:outline-none"
+                >
+                  {COLOR_PRESETS.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={customFabric}
+                  onChange={(e) => setCustomFabric(e.target.value)}
+                  placeholder="Kumaş (opsiyonel)"
+                  className="rounded-xl border border-border-soft bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={!customLabel.trim()}
+                onClick={handleAddCustom}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sage/30 bg-sage-soft/70 py-2 text-xs font-bold text-sage-dark transition hover:bg-sage-soft disabled:opacity-45"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Sepete Ekle
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

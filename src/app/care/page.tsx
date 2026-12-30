@@ -14,29 +14,20 @@ export default function CareHubPage() {
   const [activeTab, setActiveTab] = useState<CareTab>("stain");
 
   return (
-    <div className="space-y-4 pb-6">
-      {/* Üst Başlık */}
-      <header className="glass-card rounded-[26px] border border-white/80 p-4 shadow-xs">
-        <div className="flex items-center gap-3">
-          <EngineerAvatar size="md" />
-          <div className="min-w-0">
-            <span className="inline-block rounded-full bg-coral-soft px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-coral-dark">
-              Evde Acil Bakım
-            </span>
-            <h1 className="mt-1 font-serif text-xl font-semibold leading-tight text-ink">
-              Leke &amp; Çamaşır Asistanı
-            </h1>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Kumaşı yakmadan leke çıkar, makinede renk ve çekme kazasını önle.
-            </p>
-          </div>
+    <div className="space-y-3.5 pb-6">
+      {/* Kompakt Başlık + 2 Sekme */}
+      <header className="glass-card rounded-[24px] border border-white/80 p-3.5 shadow-2xs">
+        <div className="flex items-center gap-2.5">
+          <EngineerAvatar size="sm" showVerified />
+          <h1 className="font-serif text-lg font-semibold leading-tight text-ink">
+            Acil Bakım
+          </h1>
         </div>
 
-        {/* 2 Ana Araç Sekmesi */}
         <div
           role="tablist"
           aria-label="Bakım araçları"
-          className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl bg-linen/90 p-1"
+          className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-linen/90 p-1"
         >
           <button
             type="button"

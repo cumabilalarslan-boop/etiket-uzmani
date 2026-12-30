@@ -4,7 +4,6 @@ import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import {
   Camera,
   ImagePlus,
-  Lightbulb,
   RotateCcw,
   Sparkles,
   CheckCircle2,
@@ -115,7 +114,7 @@ export function CameraCapture({
         >
           <div className="pointer-events-none absolute inset-3 rounded-[20px] border border-dashed border-coral/35" />
 
-          <div className="relative flex flex-col items-center py-3 text-center">
+          <div className="relative flex flex-col items-center py-2 text-center">
             <button
               type="button"
               onClick={triggerCamera}
@@ -123,49 +122,40 @@ export function CameraCapture({
               className="group flex flex-col items-center focus:outline-none disabled:opacity-60"
               aria-label="Kamerayla etiketi çek"
             >
-              <span className="flex h-20 w-20 items-center justify-center rounded-[24px] bg-gradient-to-br from-[#D95338] to-[#E09F3E] text-white shadow-[0_12px_26px_-8px_rgba(217,83,56,0.65)] transition group-hover:brightness-105 group-active:scale-95">
-                <Camera className="h-9 w-9 transition group-hover:scale-105" strokeWidth={1.75} />
+              <span className="flex h-18 w-18 items-center justify-center rounded-[22px] bg-gradient-to-br from-[#D95338] to-[#E09F3E] text-white shadow-[0_12px_26px_-8px_rgba(217,83,56,0.65)] transition group-hover:brightness-105 group-active:scale-95">
+                <Camera className="h-8 w-8 transition group-hover:scale-105" strokeWidth={1.75} />
               </span>
 
-              <span className="mt-4 block font-serif text-xl font-semibold tracking-tight text-ink">
-                {isCompressing ? "Fotoğraf optimize ediliyor..." : "Etiketi Çek veya Yükle"}
+              <span className="mt-3 block font-serif text-lg font-semibold tracking-tight text-ink">
+                {isCompressing ? "Hazırlanıyor..." : "Etiketi Çek"}
               </span>
             </button>
 
-            <p className="mt-1 max-w-[265px] text-xs leading-relaxed text-ink-muted">
-              Kumaş içeriği ve yıkama sembolleri tek karede görünecek şekilde çekin.
-            </p>
-
-            <div className="mt-5 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="mt-4 grid w-full grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={triggerCamera}
                 disabled={isCompressing}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-coral px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-coral-dark active:scale-[0.99] disabled:opacity-60"
+                className="flex items-center justify-center gap-1.5 rounded-2xl bg-coral px-3 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-coral-dark active:scale-[0.99] disabled:opacity-60"
               >
                 <Camera className="h-4 w-4" strokeWidth={1.9} />
-                <span>Kamerayı Aç</span>
+                <span>Kamera</span>
               </button>
 
               <button
                 type="button"
                 onClick={triggerGallery}
                 disabled={isCompressing}
-                className="flex items-center justify-center gap-2 rounded-2xl border border-denim/25 bg-denim-soft/85 px-4 py-3.5 text-sm font-bold text-denim transition hover:bg-denim-soft active:scale-[0.99] disabled:opacity-60"
+                className="flex items-center justify-center gap-1.5 rounded-2xl border border-denim/25 bg-denim-soft/85 px-3 py-3 text-xs font-bold text-denim transition hover:bg-denim-soft active:scale-[0.99] disabled:opacity-60"
               >
                 <ImagePlus className="h-4 w-4" strokeWidth={1.9} />
-                <span>Galeriden Seç</span>
+                <span>Galeri</span>
               </button>
             </div>
           </div>
-
-          <div className="relative mt-2 flex items-center justify-center gap-2 rounded-2xl bg-amber-soft/90 px-3.5 py-2.5 text-[11px] font-semibold text-amber">
-            <Lightbulb className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
-            <span>Etiketi düzleştirin, net ve aydınlık çekin.</span>
-          </div>
         </div>
       ) : (
-        <div className="glass-card overflow-hidden rounded-[28px] border border-white/80 shadow-md">
+        <div className="glass-card overflow-hidden rounded-[26px] border border-white/80 shadow-md">
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink/5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -190,7 +180,7 @@ export function CameraCapture({
             </button>
           </div>
 
-          <div className="space-y-3 p-4">
+          <div className="p-3.5">
             <button
               type="button"
               onClick={() => {
@@ -198,16 +188,13 @@ export function CameraCapture({
                 if (hasCredits) onAnalyze();
                 else onNeedCredits();
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1D5B4C] to-[#25446E] px-5 py-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[0.99]"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1D5B4C] to-[#25446E] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[0.99]"
             >
               <Sparkles className="h-4.5 w-4.5 text-[#F5C16C]" strokeWidth={1.9} />
               <span>
-                {hasCredits ? "Etiketi Analiz Et" : "Tarama Hakkı Ekle"}
+                {hasCredits ? "Analiz Et" : "Tarama Hakkı Ekle"}
               </span>
             </button>
-            <p className="text-center text-[11px] text-ink-subtle">
-              Çok dilli etiketler (EN, IT, FR, DE, ES) otomatik olarak Türkçeye çevrilir.
-            </p>
           </div>
         </div>
       )}

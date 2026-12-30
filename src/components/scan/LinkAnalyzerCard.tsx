@@ -82,26 +82,18 @@ export function LinkAnalyzerCard({
       className="glass-card relative overflow-hidden rounded-[28px] border border-sage/35 p-5 shadow-[0_12px_32px_-14px_rgba(22,39,34,0.32)]"
       aria-label="Online ürün linki veya kumaş metni analizi"
     >
-      <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#25446E] to-[#1D5B4C] text-white shadow-sm">
-          <Globe className="h-6 w-6" strokeWidth={1.75} />
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#25446E] to-[#1D5B4C] text-white shadow-sm">
+          <Globe className="h-5 w-5" strokeWidth={1.75} />
         </div>
-        <div className="min-w-0">
-          <h2 className="font-serif text-lg font-semibold leading-tight text-ink">
-            Online Ürün Linkini Analiz Et
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-            İnternetten alacağın kıyafetin linkini yapıştır, satın almadan önce kumaş kalitesini öğren.
-          </p>
-        </div>
+        <h2 className="font-serif text-base font-semibold leading-tight text-ink">
+          Ürün Linkini Yapıştır
+        </h2>
       </div>
 
       {/* URL Alanı */}
-      <div className="mt-4 space-y-2">
-        <label
-          htmlFor="label-hunter-product-url"
-          className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-subtle"
-        >
+      <div className="mt-3.5">
+        <label htmlFor="label-hunter-product-url" className="sr-only">
           Mağaza Ürün Linki
         </label>
         <div className="relative">
@@ -122,7 +114,7 @@ export function LinkAnalyzerCard({
                 handleSubmit();
               }
             }}
-            placeholder="https://www.magaza.com/urun-linki..."
+            placeholder="https://magaza.com/urun..."
             className="w-full rounded-2xl border-2 border-sage/35 bg-white py-3.5 pl-10 pr-20 text-xs font-medium text-ink placeholder:text-ink-subtle focus:border-sage focus:outline-none"
           />
           {url ? (
@@ -165,13 +157,11 @@ export function LinkAnalyzerCard({
             triggerHaptic(10);
             onToggleManualPaste(!showManualPaste);
           }}
-          className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-sage underline decoration-sage/40 underline-offset-4 transition hover:text-sage-dark"
+          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sage transition hover:text-sage-dark"
         >
           <ClipboardList className="h-3.5 w-3.5" strokeWidth={1.85} />
           <span>
-            {showManualPaste
-              ? "Kumaş metni alanını gizle"
-              : "Veya ürün sayfasındaki kumaş metnini doğrudan yapıştır"}
+            {showManualPaste ? "Metin alanını gizle" : "Veya kumaş metni yapıştır"}
           </span>
         </button>
 
