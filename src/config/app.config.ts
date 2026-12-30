@@ -49,9 +49,10 @@ export const APP_CONFIG = {
     thumbnailQuality: 0.72,
   },
 
-  /** Yapay zekâ motoru yapılandırması */
+  /** Yapay zekâ motoru yapılandırması (Free Tier uyumlu hızlı + yedek model) */
   ai: {
     defaultModel: "gemini-helium",
+    fallbackModel: "gemini-3.5-flash-lite",
   },
 
   /**

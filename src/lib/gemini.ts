@@ -496,6 +496,68 @@ function parseAndValidateResult(
   return data;
 }
 
+type LabelInteractionPayload = {
+  system_instruction: string;
+  store: false;
+  input: Array<
+    | { type: "text"; text: string }
+    | { type: "image"; data: string; mime_type: string }
+  >;
+  generation_config: {
+    temperature: number;
+  };
+  response_format: {
+    type: "text";
+    mime_type: "application/json";
+    schema: Record<string, unknown>;
+  };
+};
+
+async function createInteractionWithFallback(
+  ai: GoogleGenAI,
+  primaryModel: string,
+  payload: LabelInteractionPayload
+) {
+  const fallbackModel = APP_CONFIG.ai.fallbackModel;
+  const modelsToTry =
+    fallbackModel && fallbackModel !== primaryModel
+      ? [primaryModel, fallbackModel]
+      : [primaryModel];
+
+  let lastError: unknown;
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const model = modelsToTry[i];
+    try {
+      return await ai.interactions.create(
+        {
+          model,
+          ...payload,
+        },
+        GEMINI_REQUEST_OPTIONS
+      );
+    } catch (err) {
+      try {
+        mapGeminiError(err);
+      } catch (mapped) {
+        lastError = mapped;
+        const canFallback =
+          i < modelsToTry.length - 1 &&
+          mapped instanceof GeminiUpstreamError &&
+          mapped.reason === "rate_limit";
+        if (canFallback) {
+          console.warn(
+            `[gemini] Primary model "${model}" hit rate_limit; falling back to "${modelsToTry[i + 1]}".`
+          );
+          continue;
+        }
+        throw mapped;
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 export async function analyzeGarmentLabel(params: {
   imageBase64: string;
   mimeType: string;
@@ -518,37 +580,31 @@ export async function analyzeGarmentLabel(params: {
     `Etiket yabancı dilde veya çok dilli (Zara, Mango, H&M vb.) olsa bile tüm yanıtı temiz ve doğal Türkçe olarak üret.`,
   ].join("\n");
 
-  let interaction;
-  try {
-    interaction = await ai.interactions.create(
+  const interaction = await createInteractionWithFallback(ai, model, {
+    system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
+    store: false,
+    input: [
+      { type: "text", text: userPrompt },
       {
-        model,
-        system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
-        store: false,
-        input: [
-          { type: "text", text: userPrompt },
-          {
-            type: "image",
-            data: params.imageBase64,
-            mime_type: params.mimeType,
-          },
-        ],
-        generation_config: {
-          temperature: 0.2,
-        },
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: LABEL_ANALYSIS_JSON_SCHEMA,
-        },
+        type: "image",
+        data: params.imageBase64,
+        mime_type: params.mimeType,
       },
-      GEMINI_REQUEST_OPTIONS
-    );
-  } catch (err) {
-    mapGeminiError(err);
-  }
+    ],
+    generation_config: {
+      temperature: 0.2,
+    },
+    response_format: {
+      type: "text",
+      mime_type: "application/json",
+      schema: LABEL_ANALYSIS_JSON_SCHEMA,
+    },
+  });
 
-  return parseAndValidateResult(interaction.output_text, params.priceTl);
+  return parseAndValidateResult(
+    "output_text" in interaction ? interaction.output_text : undefined,
+    params.priceTl
+  );
 }
 
 export async function analyzeGarmentText(params: {
@@ -579,30 +635,24 @@ export async function analyzeGarmentText(params: {
     .filter(Boolean)
     .join("\n");
 
-  let interaction;
-  try {
-    interaction = await ai.interactions.create(
-      {
-        model,
-        system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
-        store: false,
-        input: [{ type: "text", text: userPrompt }],
-        generation_config: {
-          temperature: 0.2,
-        },
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: LABEL_ANALYSIS_JSON_SCHEMA,
-        },
-      },
-      GEMINI_REQUEST_OPTIONS
-    );
-  } catch (err) {
-    mapGeminiError(err);
-  }
+  const interaction = await createInteractionWithFallback(ai, model, {
+    system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
+    store: false,
+    input: [{ type: "text", text: userPrompt }],
+    generation_config: {
+      temperature: 0.2,
+    },
+    response_format: {
+      type: "text",
+      mime_type: "application/json",
+      schema: LABEL_ANALYSIS_JSON_SCHEMA,
+    },
+  });
 
-  const result = parseAndValidateResult(interaction.output_text, params.priceTl);
+  const result = parseAndValidateResult(
+    "output_text" in interaction ? interaction.output_text : undefined,
+    params.priceTl
+  );
   if (params.productTitle) {
     result.source_product_title = params.productTitle.slice(0, 120);
   }
