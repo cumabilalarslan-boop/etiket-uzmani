@@ -237,12 +237,19 @@ export default function ScanHomePage() {
         body: JSON.stringify(payload),
       });
 
-      const json = (await response.json()) as AnalyzeLabelResponse;
+      let json: AnalyzeLabelResponse | null = null;
+      try {
+        json = (await response.json()) as AnalyzeLabelResponse;
+      } catch {
+        json = null;
+      }
 
-      if (!response.ok || !json.success || !json.data) {
+      if (!response.ok || !json?.success || !json.data) {
         setEdgeCaseMessage(
-          json.error ||
-            "Analiz tamamlanamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin."
+          json?.error ||
+            (response.status === 504
+              ? "Sunucu yanıtı zaman aşımına uğradı. Lütfen birazdan tekrar deneyin."
+              : "Analiz tamamlanamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.")
         );
         setPhase("edge_case");
         return;
@@ -334,10 +341,15 @@ export default function ScanHomePage() {
         body: JSON.stringify(payload),
       });
 
-      const json = (await response.json()) as AnalyzeUrlResponse;
+      let json: AnalyzeUrlResponse | null = null;
+      try {
+        json = (await response.json()) as AnalyzeUrlResponse;
+      } catch {
+        json = null;
+      }
 
       // Mağaza sayfası otomatik okumaya kapalıysa kullanıcıyı metin yapıştırmaya yönlendir (hak düşülmez)
-      if (!json.success && json.requiresManualPaste) {
+      if (json && !json.success && json.requiresManualPaste) {
         setShowManualPaste(true);
         setLinkNotice(
           json.error ||
@@ -350,10 +362,12 @@ export default function ScanHomePage() {
         return;
       }
 
-      if (!response.ok || !json.success || !json.data) {
+      if (!response.ok || !json?.success || !json.data) {
         setEdgeCaseMessage(
-          json.error ||
-            "Ürün linki analiz edilemedi. Kumaş bilgisini yapıştırarak tekrar deneyebilirsin."
+          json?.error ||
+            (response.status === 504
+              ? "Sunucu yanıtı zaman aşımına uğradı. Lütfen birazdan tekrar deneyin."
+              : "Ürün linki analiz edilemedi. Kumaş bilgisini yapıştırarak tekrar deneyebilirsin.")
         );
         setPhase("edge_case");
         return;

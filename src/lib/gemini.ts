@@ -18,6 +18,116 @@ export class MissingGeminiKeyError extends Error {
   }
 }
 
+export type GeminiErrorReason =
+  | "spend_cap"
+  | "rate_limit"
+  | "timeout"
+  | "auth"
+  | "upstream";
+
+export class GeminiUpstreamError extends Error {
+  public readonly statusCode: number;
+  public readonly reason: GeminiErrorReason;
+
+  constructor(message: string, statusCode: number, reason: GeminiErrorReason) {
+    super(message);
+    this.name = "GeminiUpstreamError";
+    this.statusCode = statusCode;
+    this.reason = reason;
+  }
+}
+
+const GEMINI_REQUEST_OPTIONS = {
+  // SDK'nın 429 Retry-After: 30s beklemesine girip Vercel 30s timeout'una (504) düşmesini engeller
+  retries: { strategy: "none" as const },
+  maxRetries: 0,
+  timeout_ms: 24_000,
+};
+
+function mapGeminiError(err: unknown): never {
+  if (err instanceof MissingGeminiKeyError || err instanceof GeminiUpstreamError) {
+    throw err;
+  }
+
+  const errObj =
+    typeof err === "object" && err !== null
+      ? (err as {
+          name?: unknown;
+          status?: unknown;
+          statusCode?: unknown;
+          message?: unknown;
+          body?: unknown;
+        })
+      : null;
+
+  const status = Number(errObj?.status ?? errObj?.statusCode ?? 0);
+  const rawMessage = `${String(errObj?.message ?? "")} ${String(errObj?.body ?? "")}`.toLowerCase();
+  const errName = String(errObj?.name ?? "").toLowerCase();
+
+  if (
+    rawMessage.includes("spending cap") ||
+    rawMessage.includes("spend cap") ||
+    rawMessage.includes("billing") ||
+    rawMessage.includes("credit") ||
+    status === 402
+  ) {
+    throw new GeminiUpstreamError(
+      "Yapay zekâ servisinin aylık harcama limiti doldu. Lütfen kısa süre sonra tekrar deneyin.",
+      503,
+      "spend_cap"
+    );
+  }
+
+  if (
+    status === 429 ||
+    errName.includes("ratelimit") ||
+    rawMessage.includes("too_many_requests") ||
+    rawMessage.includes("resource_exhausted") ||
+    rawMessage.includes("quota")
+  ) {
+    throw new GeminiUpstreamError(
+      "Analiz servisi şu an çok yoğun. Lütfen 15–30 saniye bekleyip tekrar deneyin.",
+      429,
+      "rate_limit"
+    );
+  }
+
+  if (
+    errName.includes("timeout") ||
+    errName.includes("abort") ||
+    rawMessage.includes("timed out") ||
+    rawMessage.includes("timeout") ||
+    rawMessage.includes("aborted")
+  ) {
+    throw new GeminiUpstreamError(
+      "Analiz yanıtı beklenenden uzun sürdü. Lütfen tekrar deneyin.",
+      504,
+      "timeout"
+    );
+  }
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    rawMessage.includes("api_key_invalid") ||
+    rawMessage.includes("api key not valid")
+  ) {
+    throw new GeminiUpstreamError(
+      "Yapay zekâ bağlantı anahtarı doğrulanamadı. Lütfen daha sonra tekrar deneyin.",
+      503,
+      "auth"
+    );
+  }
+
+  throw err instanceof Error
+    ? err
+    : new GeminiUpstreamError(
+        "Analiz sırasında beklenmeyen bir sunucu hatası oluştu.",
+        500,
+        "upstream"
+      );
+}
+
 export const TEXTILE_ENGINEER_SYSTEM_INSTRUCTION = `Sen deneyimli bir Türk Tekstil Mühendisisin. Görevin, kullanıcıların yüklediği kıyafet bakım/içerik etiketlerini veya e-ticaret ürün kumaş bilgilerini (hangi dilde olursa olsun) yüksek hassasiyetle okumak ve kullanıcının seçtiği ürün kategorisine göre bilimsel, tarafsız, anlaşılır ve pratik bir Türkçe analiz sunmaktır.
 
 TEMEL MÜHENDİSLİK KURALLARIN:
@@ -408,27 +518,35 @@ export async function analyzeGarmentLabel(params: {
     `Etiket yabancı dilde veya çok dilli (Zara, Mango, H&M vb.) olsa bile tüm yanıtı temiz ve doğal Türkçe olarak üret.`,
   ].join("\n");
 
-  const interaction = await ai.interactions.create({
-    model,
-    system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
-    store: false,
-    input: [
-      { type: "text", text: userPrompt },
+  let interaction;
+  try {
+    interaction = await ai.interactions.create(
       {
-        type: "image",
-        data: params.imageBase64,
-        mime_type: params.mimeType,
+        model,
+        system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
+        store: false,
+        input: [
+          { type: "text", text: userPrompt },
+          {
+            type: "image",
+            data: params.imageBase64,
+            mime_type: params.mimeType,
+          },
+        ],
+        generation_config: {
+          temperature: 0.2,
+        },
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: LABEL_ANALYSIS_JSON_SCHEMA,
+        },
       },
-    ],
-    generation_config: {
-      temperature: 0.2,
-    },
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: LABEL_ANALYSIS_JSON_SCHEMA,
-    },
-  });
+      GEMINI_REQUEST_OPTIONS
+    );
+  } catch (err) {
+    mapGeminiError(err);
+  }
 
   return parseAndValidateResult(interaction.output_text, params.priceTl);
 }
@@ -461,20 +579,28 @@ export async function analyzeGarmentText(params: {
     .filter(Boolean)
     .join("\n");
 
-  const interaction = await ai.interactions.create({
-    model,
-    system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
-    store: false,
-    input: [{ type: "text", text: userPrompt }],
-    generation_config: {
-      temperature: 0.2,
-    },
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: LABEL_ANALYSIS_JSON_SCHEMA,
-    },
-  });
+  let interaction;
+  try {
+    interaction = await ai.interactions.create(
+      {
+        model,
+        system_instruction: TEXTILE_ENGINEER_SYSTEM_INSTRUCTION,
+        store: false,
+        input: [{ type: "text", text: userPrompt }],
+        generation_config: {
+          temperature: 0.2,
+        },
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: LABEL_ANALYSIS_JSON_SCHEMA,
+        },
+      },
+      GEMINI_REQUEST_OPTIONS
+    );
+  } catch (err) {
+    mapGeminiError(err);
+  }
 
   const result = parseAndValidateResult(interaction.output_text, params.priceTl);
   if (params.productTitle) {

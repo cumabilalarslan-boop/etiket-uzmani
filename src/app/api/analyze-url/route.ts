@@ -3,7 +3,11 @@ import { z } from "zod";
 import { CATEGORY_MAP } from "@/data/categories";
 import { VALID_SENSITIVITY_IDS } from "@/data/sensitivities";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
-import { analyzeGarmentText, MissingGeminiKeyError } from "@/lib/gemini";
+import {
+  analyzeGarmentText,
+  GeminiUpstreamError,
+  MissingGeminiKeyError,
+} from "@/lib/gemini";
 import { extractProductFromPublicUrl } from "@/lib/productUrlExtractor";
 import { checkRateLimit } from "@/lib/rateLimit";
 import type { AnalyzeUrlResponse, GarmentCategoryId } from "@/types/analysis";
@@ -171,6 +175,18 @@ export async function POST(
           shouldDeductCredit: false,
         },
         { status: 503 }
+      );
+    }
+
+    if (err instanceof GeminiUpstreamError) {
+      console.warn(`[/api/analyze-url] Upstream (${err.reason}):`, err.message);
+      return NextResponse.json(
+        {
+          success: false,
+          error: err.message,
+          shouldDeductCredit: false,
+        },
+        { status: err.statusCode }
       );
     }
 

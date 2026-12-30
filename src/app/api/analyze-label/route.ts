@@ -4,7 +4,11 @@ import { APP_CONFIG } from "@/config/app.config";
 import { CATEGORY_MAP } from "@/data/categories";
 import { VALID_SENSITIVITY_IDS } from "@/data/sensitivities";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
-import { analyzeGarmentLabel, MissingGeminiKeyError } from "@/lib/gemini";
+import {
+  analyzeGarmentLabel,
+  GeminiUpstreamError,
+  MissingGeminiKeyError,
+} from "@/lib/gemini";
 import { checkRateLimit } from "@/lib/rateLimit";
 import type { AnalyzeLabelResponse, GarmentCategoryId } from "@/types/analysis";
 
@@ -162,6 +166,18 @@ export async function POST(
           shouldDeductCredit: false,
         },
         { status: 503 }
+      );
+    }
+
+    if (err instanceof GeminiUpstreamError) {
+      console.warn(`[/api/analyze-label] Upstream (${err.reason}):`, err.message);
+      return NextResponse.json(
+        {
+          success: false,
+          error: err.message,
+          shouldDeductCredit: false,
+        },
+        { status: err.statusCode }
       );
     }
 
