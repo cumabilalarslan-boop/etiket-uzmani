@@ -12,8 +12,10 @@ import {
   ChevronRight,
   ExternalLink,
   FlaskConical,
+  HelpCircle,
   Link2,
   Palette,
+  PlayCircle,
   Scale,
   Sparkles,
   Tag,
@@ -32,6 +34,7 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { useStudioTheme } from "@/components/theme/ThemeContext";
 import { useQuota } from "@/hooks/useQuota";
 import { useProModal } from "@/components/monetization/ProModalContext";
+import { openOnboardingTour } from "@/components/onboarding/OnboardingModal";
 import { CategorySelector } from "@/components/scan/CategorySelector";
 import { CameraCapture } from "@/components/scan/CameraCapture";
 import { LinkAnalyzerCard } from "@/components/scan/LinkAnalyzerCard";
@@ -610,7 +613,7 @@ export default function ScanHomePage() {
                     : "Mağazada kamera ile, online alışverişte ürün linki ile kumaş kalitesini 3 saniyede gör."}
                 </p>
 
-                <div className="pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-3 backdrop-blur-sm">
                     <EngineerAvatar size="xs" showVerified />
                     <span className="text-[10.5px] font-semibold text-white">
@@ -619,6 +622,28 @@ export default function ScanHomePage() {
                         {" "}· {APP_CONFIG.expert.fullName}
                       </span>
                     </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(10);
+                        openOnboardingTour();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-white/25"
+                    >
+                      <HelpCircle className="h-3 w-3" />
+                      <span>Nasıl Çalışır?</span>
+                    </button>
+                    <Link
+                      href="/tanitim"
+                      onClick={() => triggerHaptic(10)}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F7D794]/20 px-2.5 py-1 text-[10px] font-semibold text-[#F7D794] transition hover:bg-[#F7D794]/30"
+                    >
+                      <PlayCircle className="h-3 w-3" />
+                      <span>Keşfet</span>
+                    </Link>
                   </div>
                 </div>
               </div>
