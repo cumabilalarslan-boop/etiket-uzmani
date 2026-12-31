@@ -6,7 +6,7 @@ import { ScanLine } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 import { EngineerAvatar } from "@/components/brand/EngineerAvatar";
 
-const SPLASH_SESSION_KEY = "label_hunter_splash_seen_v2";
+const SPLASH_SESSION_KEY = "label_hunter_splash_seen_v3";
 const SPLASH_DURATION_MS = 2500;
 
 /**
