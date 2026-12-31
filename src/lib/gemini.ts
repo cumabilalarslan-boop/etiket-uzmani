@@ -521,39 +521,61 @@ export async function createInteractionWithFallback(
   const candidates = [
     primaryModel,
     APP_CONFIG.ai.fallbackModel,
-    "gemini-3.8-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-4-hydrogen",
   ].filter(Boolean);
   const modelsToTry = Array.from(new Set(candidates));
 
+  const backupKey = process.env.GEMINI_API_KEY_BACKUP?.trim();
+  const clients: GoogleGenAI[] = [ai];
+  if (
+    backupKey &&
+    backupKey.length >= 20 &&
+    backupKey !== process.env.GEMINI_API_KEY?.trim()
+  ) {
+    clients.push(new GoogleGenAI({ apiKey: backupKey }));
+  }
+
   let lastError: unknown;
-  for (let i = 0; i < modelsToTry.length; i++) {
-    const model = modelsToTry[i];
-    try {
-      return await ai.interactions.create(
-        {
-          model,
-          ...payload,
-        },
-        GEMINI_REQUEST_OPTIONS
-      );
-    } catch (err) {
+  for (let c = 0; c < clients.length; c++) {
+    const activeClient = clients[c]!;
+    for (let i = 0; i < modelsToTry.length; i++) {
+      const model = modelsToTry[i]!;
       try {
-        mapGeminiError(err);
-      } catch (mapped) {
-        lastError = mapped;
-        const canFallback =
-          i < modelsToTry.length - 1 &&
-          mapped instanceof GeminiUpstreamError &&
-          (mapped.reason === "rate_limit" ||
-            mapped.reason === "spend_cap" ||
-            mapped.reason === "upstream");
-        if (canFallback) {
-          console.warn(
-            `[gemini] Model "${model}" failed (${mapped.reason}); falling back to "${modelsToTry[i + 1]}".`
-          );
-          continue;
+        return await activeClient.interactions.create(
+          {
+            model,
+            ...payload,
+          },
+          GEMINI_REQUEST_OPTIONS
+        );
+      } catch (err) {
+        try {
+          mapGeminiError(err);
+        } catch (mapped) {
+          lastError = mapped;
+          const isRetryableReason =
+            mapped instanceof GeminiUpstreamError &&
+            (mapped.reason === "rate_limit" ||
+              mapped.reason === "spend_cap" ||
+              mapped.reason === "upstream");
+
+          if (isRetryableReason && i < modelsToTry.length - 1) {
+            console.warn(
+              `[gemini] Key#${c + 1} model "${model}" failed (${mapped.reason}); falling back to "${modelsToTry[i + 1]}".`
+            );
+            continue;
+          }
+
+          if (isRetryableReason && c < clients.length - 1) {
+            console.warn(
+              `[gemini] Key#${c + 1} exhausted (${mapped.reason}); failing over to backup API key.`
+            );
+            break;
+          }
+
+          throw mapped;
         }
-        throw mapped;
       }
     }
   }
