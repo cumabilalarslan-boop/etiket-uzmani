@@ -518,11 +518,12 @@ export async function createInteractionWithFallback(
   primaryModel: string,
   payload: LabelInteractionPayload
 ) {
-  const fallbackModel = APP_CONFIG.ai.fallbackModel;
-  const modelsToTry =
-    fallbackModel && fallbackModel !== primaryModel
-      ? [primaryModel, fallbackModel]
-      : [primaryModel];
+  const candidates = [
+    primaryModel,
+    APP_CONFIG.ai.fallbackModel,
+    "gemini-3.8-flash",
+  ].filter(Boolean);
+  const modelsToTry = Array.from(new Set(candidates));
 
   let lastError: unknown;
   for (let i = 0; i < modelsToTry.length; i++) {
@@ -543,10 +544,12 @@ export async function createInteractionWithFallback(
         const canFallback =
           i < modelsToTry.length - 1 &&
           mapped instanceof GeminiUpstreamError &&
-          mapped.reason === "rate_limit";
+          (mapped.reason === "rate_limit" ||
+            mapped.reason === "spend_cap" ||
+            mapped.reason === "upstream");
         if (canFallback) {
           console.warn(
-            `[gemini] Primary model "${model}" hit rate_limit; falling back to "${modelsToTry[i + 1]}".`
+            `[gemini] Model "${model}" failed (${mapped.reason}); falling back to "${modelsToTry[i + 1]}".`
           );
           continue;
         }
