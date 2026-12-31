@@ -51,3 +51,24 @@ export const LAUNDRY_QUICK_ITEMS: Array<{
   { label: "Banyo havlusu", color: "Beyaz", fabric: "Pamuk Havlu", emoji: "🛁" },
   { label: "Siyah sweatshirt", color: "Koyu / Siyah", fabric: "Pamuk / Polar", emoji: "🧥" },
 ];
+
+export const BABY_AGE_PRESETS: Array<{
+  id: "0-6 ay (Yenidoğan)" | "6-18 ay" | "18+ ay";
+  label: string;
+  emoji: string;
+}> = [
+  { id: "0-6 ay (Yenidoğan)", label: "0–6 Ay", emoji: "👶" },
+  { id: "6-18 ay", label: "6–18 Ay", emoji: "🍼" },
+  { id: "18+ ay", label: "18+ Ay", emoji: "🧸" },
+];
+
+export const BABY_QUICK_TOPICS: QuickOption[] = [
+  { id: "baby_mama", label: "Mama / Süt lekesi", emoji: "🍼" },
+  { id: "baby_kaka", label: "Kaka lekesi", emoji: "💛" },
+  { id: "baby_meyve", label: "Meyve püresi lekesi", emoji: "🍌" },
+  { id: "baby_pamuk", label: "Pamuk / Müslin zıbın", emoji: "👕" },
+  { id: "baby_polyester", label: "Polyester / Polar tulum", emoji: "🧥" },
+  { id: "baby_yun", label: "Yün / Peluş kazak", emoji: "🧶" },
+  { id: "baby_bambu", label: "Bambu / Organik kumaş", emoji: "🌿" },
+];
+

@@ -5,6 +5,8 @@ import {
   getGeminiClient,
 } from "@/lib/gemini";
 import type {
+  BabyCareRequest,
+  BabyCareResult,
   LaundryCheckRequest,
   LaundryCheckResult,
   StainRescueRequest,
@@ -458,3 +460,241 @@ export async function analyzeLaundryLoad(
 
   return validated.data;
 }
+
+const BABY_CARE_SYSTEM_INSTRUCTION = `Sen hem tekstil mühendisliği ve bebek tekstil standartları (OEKO-TEX Standard 100 Class I, GOTS, çocuk giysisi mekanik güvenliği) konusunda üst düzey bilgiye sahip bir Türk Tekstil Mühendisi hem de yeni anne-babaların panik yapmadan 3 saniyede anlayabileceği kadar sade ve güven veren bir rehbersin.
+
+BEBEK TEKSTİLİ BİLİMSEL KURALLARIN (ASLA TAVİZ VERME):
+1. LİF & NEFES ALMA (TERLETME / PİŞİK / İSİLİK):
+   - Bebek teniyle doğrudan temas eden zıbın, badi, pijama, müslin, battaniye için ideal olan %100 organik/penye pamuk, müslin ve sertifikalı bambudur.
+   - Direkt tene değen üründe polyester, akrilik, naylon veya poliamid oranı %20'nin üzerindeyse teri emmez, ısı hapseder ve terletme/pişik/isilik riskini artırır -> \`verdict\` en iyi ihtimalle "Dikkatli Kullanım — Önlem Al" veya direkt ten temasında "Önerilmez — Temas Riski" olmalıdır (dış mont/tulum ise altına %100 pamuk katman şartıyla uygun olabilir).
+   - Yün, mohair, polar ve uzun tüylü peluş kumaşlar 0-6 ay yenidoğan cildinde kaşıntı ve minik liflerin ağız/buruna kaçma riski taşır; çıplak tene değil, pamuklu iç katman üzerine önerilir.
+2. AKSESUAR, BOYA & MEKANİK GÜVENLİK:
+   - Küçük düğme, boncuk, payet, gevşek aplik, uzun kordon/bağcık -> yutma/boğulma riski olarak mutlaka uyar.
+   - Kalın plastik (plastisol) baskılar hava geçirmez ve terletir; koyu/neon boyalı ürünlerde ilk yıkamada renk akması ve cilt teması uyarısı ver; ensedeki sert etiketlerin kesilmesini hatırlat.
+3. BEBEK YIKAMA & KİMYASAL KİLİDİ (ÇOK KRİTİK):
+   - Bebek kıyafetlerinde YUMUŞATICI KULLANILMAMALIDIR (\`softener_allowed: false\`). Yumuşatıcı lif üzerinde parfümlü kimyasal film bırakır, bebek cildini tahriş edebilir ve pamuğun emiciliğini düşürür.
+   - Enzimsiz, parfümsüz sıvı bebek deterjanı veya saf zeytinyağlı granül sabun + **ekstra / çift durulama** öner.
+   - Yeni alınan her bebek kıyafeti mutlaka giydirmeden önce yıkanmalıdır.
+   - İlk aylarda tersinden buharlı ütü (hijyen + yumuşaklık için, yüksek ısıya dayanan pamuklarda) güzel bir pratik ipucudur.
+4. KİMYASALSIZ BEBEK LEKE KURTARMA (Eğer istek veya fotoğraf leke içeriyorsa \`stain_plan\` doldur, leke yoksa \`null\` bırak):
+   - ASLA klorlu çamaşır suyu, sert leke çıkarıcı spreyler, ağır parfümlü deterjan veya optik ağartıcı önerme!
+   - Anne sütü / mama / kusmuk (protein lekesi): ASLA sıcak suyla başlama — önce soğuk suyla akıt, sonra saf beyaz sabun veya bebek şampuanıyla nazikçe köpürt, çift durula.
+   - Kaka / meyve püresi (havuç, muz, şeftali): Soğuk suyla akıt + saf zeytinyağlı/beyaz sabunla çitile + doğal güneş ışığında (UV etkisi) kurutmak sarı lekeyi kimyasalsız açar; zor lekede bebek güvenli oksijenli baz (perkarbonat) + mutlaka çift durulama.
+5. DİL & SINIR KURALI:
+   - Tıbbi teşhis veya ilaç/krem önerisi ASLA yapma; yalnızca tekstil ve yıkama güvenliği rehberi ver.
+   - Ana alanlarda akademik jargon KULLANMA. Çok kısa, net, sakin günlük Türkçe yaz.
+   - Kısa tekstil bilimi açıklamasını SADECE \`engineer_note\` alanına koy (2 cümle).
+
+SADECE istenen JSON şemasında yanıt ver.`;
+
+const BABY_CARE_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    detected_item: {
+      type: "string",
+      description: "Tespit edilen bebek ürünü veya lekesi (örn: 'Yenidoğan Zıbın · %100 Pamuk' veya 'Mama Lekesi · Bebek Kıyafeti')",
+    },
+    verdict: {
+      type: "string",
+      enum: [
+        "Bebek Cildi İçin Güvenli",
+        "Dikkatli Kullanım — Önlem Al",
+        "Önerilmez — Temas Riski",
+      ],
+    },
+    safety_score: {
+      type: "number",
+      description: "1 ile 10 arası bebek cildi ve tekstil güvenlik puanı",
+    },
+    headline: {
+      type: "string",
+      description: "Maksimum 9 kelimelik sakin ve net karar başlığı",
+    },
+    skin_summary: {
+      type: "string",
+      description: "1-2 kısa cümlelik nefes alma, terletme ve cilt teması özeti",
+    },
+    hazard_flags: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          category: {
+            type: "string",
+            enum: [
+              "Terletme / Pişik",
+              "Alerjen / Boya",
+              "Aksesuar / Yutma",
+              "Yıkama / Kimyasal",
+            ],
+          },
+          severity: { type: "string", enum: ["Yüksek", "Orta"] },
+          message: { type: "string" },
+        },
+        required: ["category", "severity", "message"],
+      },
+    },
+    wash_protocol: {
+      type: "object",
+      properties: {
+        program: { type: "string" },
+        temperature: { type: "string" },
+        rinse: { type: "string", description: "Örn: 'Çift Durulama'" },
+        detergent: { type: "string" },
+        softener_allowed: { type: "boolean" },
+        ironing_tip: { type: "string" },
+      },
+      required: [
+        "program",
+        "temperature",
+        "rinse",
+        "detergent",
+        "softener_allowed",
+        "ironing_tip",
+      ],
+    },
+    stain_plan: {
+      type: ["object", "null"],
+      properties: {
+        first_step: { type: "string" },
+        safe_ingredients: { type: "array", items: { type: "string" } },
+        steps: { type: "array", items: { type: "string" } },
+        avoid: { type: "array", items: { type: "string" } },
+      },
+      required: ["first_step", "safe_ingredients", "steps", "avoid"],
+    },
+    engineer_note: {
+      type: "string",
+      description: "2 cümlelik kısa tekstil mühendisi açıklaması (Zeynep'in Tekstil Notu)",
+    },
+  },
+  required: [
+    "detected_item",
+    "verdict",
+    "safety_score",
+    "headline",
+    "skin_summary",
+    "hazard_flags",
+    "wash_protocol",
+    "stain_plan",
+    "engineer_note",
+  ],
+};
+
+const BabyCareZodSchema = z.object({
+  detected_item: z.string().default("Bebek Tekstili").transform((s) => s.slice(0, 120)),
+  verdict: z
+    .enum([
+      "Bebek Cildi İçin Güvenli",
+      "Dikkatli Kullanım — Önlem Al",
+      "Önerilmez — Temas Riski",
+    ])
+    .default("Dikkatli Kullanım — Önlem Al"),
+  safety_score: z
+    .number()
+    .default(7)
+    .transform((n) => Math.max(1, Math.min(10, Math.round(n * 10) / 10))),
+  headline: z.string().default("").transform((s) => s.slice(0, 160)),
+  skin_summary: z.string().default("").transform((s) => s.slice(0, 400)),
+  hazard_flags: z
+    .array(
+      z.object({
+        category: z.enum([
+          "Terletme / Pişik",
+          "Alerjen / Boya",
+          "Aksesuar / Yutma",
+          "Yıkama / Kimyasal",
+        ]),
+        severity: z.enum(["Yüksek", "Orta"]),
+        message: z.string().transform((s) => s.slice(0, 260)),
+      })
+    )
+    .default([])
+    .transform((arr) => arr.slice(0, 5)),
+  wash_protocol: z.object({
+    program: z.string().transform((s) => s.slice(0, 60)),
+    temperature: z.string().transform((s) => s.slice(0, 40)),
+    rinse: z.string().transform((s) => s.slice(0, 50)),
+    detergent: z.string().transform((s) => s.slice(0, 160)),
+    softener_allowed: z.boolean().transform(() => false),
+    ironing_tip: z.string().transform((s) => s.slice(0, 160)),
+  }),
+  stain_plan: z
+    .object({
+      first_step: z.string().transform((s) => s.slice(0, 260)),
+      safe_ingredients: z.array(z.string()).default([]).transform((a) => a.slice(0, 6)),
+      steps: z.array(z.string()).default([]).transform((a) => a.slice(0, 5)),
+      avoid: z.array(z.string()).default([]).transform((a) => a.slice(0, 4)),
+    })
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  engineer_note: z.string().default("").transform((s) => s.slice(0, 600)),
+});
+
+export async function analyzeBabyCare(
+  params: BabyCareRequest
+): Promise<BabyCareResult> {
+  const { ai, model } = getGeminiClient();
+
+  const hasPhoto = Boolean(params.imageBase64 && params.mimeType);
+  const promptLines = [
+    params.ageGroup
+      ? `Bebek yaş grubu: ${params.ageGroup}`
+      : `Bebek yaş grubu: Belirtilmedi (en hassas yenidoğan/0-12 ay standardını gözet).`,
+    params.topic?.trim()
+      ? `Konu / Seçim: ${params.topic.trim()}`
+      : `Konu / Seçim: Kullanıcı seçmedi — fotoğraftan (etiket içeriği, kumaş dokusu, aksesuarlar veya bebek lekesi) kendin analiz et.`,
+    params.extraNote?.trim() ? `Ek not: ${params.extraNote.trim()}` : "",
+    hasPhoto
+      ? `Kullanıcı bebek kıyafeti, bakım etiketi veya leke fotoğrafı ekledi. Fotoğraftaki lif oranlarını, baskı/düğme/tüy detaylarını ve varsa lekeyi dikkatlice incele.`
+      : "",
+    `Bebek cildi için nefes alma/terletme güvenliğini, kimyasalsız yıkama protokolünü ve leke söz konusuysa kimyasalsız bebek leke planını sade günlük Türkçe ile döndür.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const input: Array<
+    { type: "text"; text: string } | { type: "image"; data: string; mime_type: string }
+  > = [{ type: "text", text: promptLines }];
+
+  if (params.imageBase64 && params.mimeType) {
+    input.push({
+      type: "image",
+      data: params.imageBase64,
+      mime_type: params.mimeType,
+    });
+  }
+
+  const interaction = await createInteractionWithFallback(ai, model, {
+    system_instruction: BABY_CARE_SYSTEM_INSTRUCTION,
+    store: false,
+    input,
+    generation_config: { temperature: 0.2 },
+    response_format: {
+      type: "text",
+      mime_type: "application/json",
+      schema: BABY_CARE_JSON_SCHEMA,
+    },
+  });
+
+  const rawText = "output_text" in interaction ? interaction.output_text : undefined;
+  if (!rawText) {
+    throw new Error("Bebek güvenlik analizinden boş yanıt döndü. Lütfen tekrar deneyin.");
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(extractJsonString(rawText));
+  } catch {
+    throw new Error("Bebek analiz yanıtı çözümlenemedi. Lütfen tekrar deneyin.");
+  }
+
+  const validated = BabyCareZodSchema.safeParse(parsedJson);
+  if (!validated.success) {
+    throw new Error("Bebek analiz sonucu beklenen formata uymadı. Lütfen tekrar deneyin.");
+  }
+
+  return validated.data;
+}
+

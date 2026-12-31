@@ -109,3 +109,65 @@ export interface LaundryCheckResponse {
   data?: LaundryCheckResult;
   error?: string;
 }
+
+export type BabyAgeGroup = "0-6 ay (Yenidoğan)" | "6-18 ay" | "18+ ay";
+
+export type BabySafetyVerdict =
+  | "Bebek Cildi İçin Güvenli"
+  | "Dikkatli Kullanım — Önlem Al"
+  | "Önerilmez — Temas Riski";
+
+export type BabyHazardCategory =
+  | "Terletme / Pişik"
+  | "Alerjen / Boya"
+  | "Aksesuar / Yutma"
+  | "Yıkama / Kimyasal";
+
+export interface BabyHazardFlag {
+  category: BabyHazardCategory;
+  severity: "Yüksek" | "Orta";
+  message: string;
+}
+
+export interface BabyWashProtocol {
+  program: string;
+  temperature: string;
+  rinse: string;
+  detergent: string;
+  softener_allowed: boolean;
+  ironing_tip: string;
+}
+
+export interface BabyStainPlan {
+  first_step: string;
+  safe_ingredients: string[];
+  steps: string[];
+  avoid: string[];
+}
+
+export interface BabyCareResult {
+  detected_item: string;
+  verdict: BabySafetyVerdict;
+  safety_score: number;
+  headline: string;
+  skin_summary: string;
+  hazard_flags: BabyHazardFlag[];
+  wash_protocol: BabyWashProtocol;
+  stain_plan: BabyStainPlan | null;
+  engineer_note: string;
+}
+
+export interface BabyCareRequest {
+  imageBase64?: string;
+  mimeType?: "image/jpeg" | "image/png" | "image/webp";
+  ageGroup?: BabyAgeGroup;
+  topic?: string;
+  extraNote?: string;
+}
+
+export interface BabyCareResponse {
+  success: boolean;
+  data?: BabyCareResult;
+  error?: string;
+}
+

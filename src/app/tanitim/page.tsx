@@ -5,12 +5,12 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  Baby,
   BookOpen,
   Camera,
   Check,
   Droplets,
   HelpCircle,
-  Link2,
   Play,
   Scale,
   Share2,
@@ -32,25 +32,25 @@ const QUICK_TOOLS = [
     tag: "3 sn kalite puanı",
   },
   {
-    href: "/",
-    icon: Link2,
-    tone: "bg-denim-soft text-denim",
-    title: "Ürün Linki",
-    tag: "Almadan kontrol",
-  },
-  {
-    href: "/care",
+    href: "/care?tab=stain",
     icon: Droplets,
     tone: "bg-amber-soft text-amber",
     title: "Leke Acil",
     tag: "Fotoğraftan çözüm",
   },
   {
-    href: "/care",
+    href: "/care?tab=laundry",
     icon: WashingMachine,
     tone: "bg-sage-soft text-sage-dark",
     title: "Çamaşır",
     tag: "Birlikte yıkanır mı?",
+  },
+  {
+    href: "/care?tab=baby",
+    icon: Baby,
+    tone: "bg-denim-soft text-denim",
+    title: "Bebek Güvenliği",
+    tag: "Cilt & kimyasalsız yıkama",
   },
 ];
 
@@ -267,7 +267,7 @@ export default function ShowcaseLandingPage() {
 
           {/* Kart C: Çamaşır */}
           <Link
-            href="/care"
+            href="/care?tab=laundry"
             className="glass-card w-[240px] shrink-0 rounded-[22px] border border-white/80 p-3.5 space-y-2 shadow-2xs"
           >
             <div className="flex items-center justify-between">
@@ -282,6 +282,27 @@ export default function ShowcaseLandingPage() {
               </div>
               <div className="rounded-lg bg-cream p-2 font-semibold text-ink">
                 2. Yün · 30°C
+              </div>
+            </div>
+          </Link>
+
+          {/* Kart D: Bebek Güvenliği */}
+          <Link
+            href="/care?tab=baby"
+            className="glass-card w-[240px] shrink-0 rounded-[22px] border border-white/80 p-3.5 space-y-2 shadow-2xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-ink">Bebek Zıbın</span>
+              <span className="rounded-full bg-denim-soft px-2 py-0.5 text-[10px] font-extrabold text-denim">
+                9.5 · Güvenli
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+              <div className="rounded-lg bg-terracotta-soft p-2 font-semibold text-terracotta">
+                ✕ Yumuşatıcı yok
+              </div>
+              <div className="rounded-lg bg-sage-soft p-2 font-semibold text-sage-dark">
+                ✓ Çift durulama
               </div>
             </div>
           </Link>
