@@ -28,12 +28,19 @@ export type GeminiErrorReason =
 export class GeminiUpstreamError extends Error {
   public readonly statusCode: number;
   public readonly reason: GeminiErrorReason;
+  public readonly diagnostic?: string;
 
-  constructor(message: string, statusCode: number, reason: GeminiErrorReason) {
+  constructor(
+    message: string,
+    statusCode: number,
+    reason: GeminiErrorReason,
+    diagnostic?: string
+  ) {
     super(message);
     this.name = "GeminiUpstreamError";
     this.statusCode = statusCode;
     this.reason = reason;
+    this.diagnostic = diagnostic;
   }
 }
 
@@ -44,7 +51,17 @@ const GEMINI_REQUEST_OPTIONS = {
   timeout_ms: 24_000,
 };
 
-function mapGeminiError(err: unknown): never {
+function sanitizeDiagnostic(model: string, status: number, raw: string): string {
+  const cleaned = raw
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED]")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
+  return `model=${model};status=${status};msg=${cleaned}`;
+}
+
+function mapGeminiError(err: unknown, model = "unknown"): never {
   if (err instanceof MissingGeminiKeyError || err instanceof GeminiUpstreamError) {
     throw err;
   }
@@ -61,20 +78,21 @@ function mapGeminiError(err: unknown): never {
       : null;
 
   const status = Number(errObj?.status ?? errObj?.statusCode ?? 0);
-  const rawMessage = `${String(errObj?.message ?? "")} ${String(errObj?.body ?? "")}`.toLowerCase();
+  const combinedRaw = `${String(errObj?.message ?? "")} ${String(errObj?.body ?? "")}`;
+  const rawMessage = combinedRaw.toLowerCase();
   const errName = String(errObj?.name ?? "").toLowerCase();
+  const diag = sanitizeDiagnostic(model, status, combinedRaw);
 
   if (
     rawMessage.includes("spending cap") ||
     rawMessage.includes("spend cap") ||
-    rawMessage.includes("billing") ||
-    rawMessage.includes("credit") ||
     status === 402
   ) {
     throw new GeminiUpstreamError(
       "Yapay zekâ servisinin aylık harcama limiti doldu. Lütfen kısa süre sonra tekrar deneyin.",
       503,
-      "spend_cap"
+      "spend_cap",
+      diag
     );
   }
 
@@ -86,9 +104,10 @@ function mapGeminiError(err: unknown): never {
     rawMessage.includes("quota")
   ) {
     throw new GeminiUpstreamError(
-      "Analiz servisi şu an çok yoğun. Lütfen 15–30 saniye bekleyip tekrar deneyin.",
+      "Analiz servisi şu an yoğun veya günlük ücretsiz kota sınırına ulaştı. Lütfen kısa süre sonra tekrar deneyin.",
       429,
-      "rate_limit"
+      "rate_limit",
+      diag
     );
   }
 
@@ -102,7 +121,8 @@ function mapGeminiError(err: unknown): never {
     throw new GeminiUpstreamError(
       "Analiz yanıtı beklenenden uzun sürdü. Lütfen tekrar deneyin.",
       504,
-      "timeout"
+      "timeout",
+      diag
     );
   }
 
@@ -115,17 +135,17 @@ function mapGeminiError(err: unknown): never {
     throw new GeminiUpstreamError(
       "Yapay zekâ bağlantı anahtarı doğrulanamadı. Lütfen daha sonra tekrar deneyin.",
       503,
-      "auth"
+      "auth",
+      diag
     );
   }
 
-  throw err instanceof Error
-    ? err
-    : new GeminiUpstreamError(
-        "Analiz sırasında beklenmeyen bir sunucu hatası oluştu.",
-        500,
-        "upstream"
-      );
+  throw new GeminiUpstreamError(
+    "Analiz sırasında beklenmeyen bir sunucu hatası oluştu.",
+    status >= 400 && status < 600 ? status : 500,
+    "upstream",
+    diag
+  );
 }
 
 export const TEXTILE_ENGINEER_SYSTEM_INSTRUCTION = `Sen deneyimli bir Türk Tekstil Mühendisisin. Görevin, kullanıcıların yüklediği kıyafet bakım/içerik etiketlerini veya e-ticaret ürün kumaş bilgilerini (hangi dilde olursa olsun) yüksek hassasiyetle okumak ve kullanıcının seçtiği ürün kategorisine göre bilimsel, tarafsız, anlaşılır ve pratik bir Türkçe analiz sunmaktır.
@@ -551,7 +571,7 @@ export async function createInteractionWithFallback(
         );
       } catch (err) {
         try {
-          mapGeminiError(err);
+          mapGeminiError(err, model);
         } catch (mapped) {
           lastError = mapped;
           const isRetryableReason =

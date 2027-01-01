@@ -179,14 +179,22 @@ export async function POST(
     }
 
     if (err instanceof GeminiUpstreamError) {
-      console.warn(`[/api/analyze-url] Upstream (${err.reason}):`, err.message);
+      console.warn(
+        `[/api/analyze-url] Upstream (${err.reason}):`,
+        err.diagnostic || err.message
+      );
       return NextResponse.json(
         {
           success: false,
           error: err.message,
           shouldDeductCredit: false,
         },
-        { status: err.statusCode }
+        {
+          status: err.statusCode,
+          headers: err.diagnostic
+            ? { "X-AI-Diagnostic": err.diagnostic }
+            : undefined,
+        }
       );
     }
 
